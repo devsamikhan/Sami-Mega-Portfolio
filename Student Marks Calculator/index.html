@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Student Analytics Dashboard</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <style>
+        :root {
+            --transition-speed: 0.3s;
+        }
+        body {
+            transition: background-color var(--transition-speed), color var(--transition-speed);
+            padding-bottom: 3rem;
+        }
+        .main-container {
+            max-width: 900px;
+            margin: 2rem auto;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: background-color var(--transition-speed), box-shadow var(--transition-speed);
+        }
+        .result-card {
+            display: none;
+            border-left: 5px solid #0d6efd;
+            transition: all 0.3s ease;
+        }
+        .chart-wrapper {
+            display: none;
+            margin-top: 2rem;
+            padding: 1rem;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .status-pass { color: #198754; font-weight: bold; }
+        .status-fail { color: #dc3545; font-weight: bold; }
+        
+        /* Floating Action Button for Theme */
+        .theme-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        /* Print Specifics */
+        @media print {
+            .no-print { display: none !important; }
+            .result-card, .chart-wrapper { display: block !important; break-inside: avoid; }
+            body { background: white; color: black; }
+            .main-container { box-shadow: none; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg bg-primary navbar-dark sticky-top mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="#"><i class="bi bi-calculator"></i> Pro Analytics</a>
+            <span class="navbar-text text-white">Advanced Student Grading System</span>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="card main-container p-4">
+            
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="mb-0">Student Marks Calculator</h2>
+                <div class="text-muted small" id="clock"></div>
+            </div>
+
+            <form id="marksForm" class="needs-validation" novalidate>
+                <!-- Student Info -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <input type="text" class="form-control" id="studentName" placeholder="Name" required>
+                            <label for="studentName">Student Name</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <input type="text" class="form-control" id="rollNo" placeholder="Roll No" required>
+                            <label for="rollNo">Roll Number</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Subjects Section -->
+                <div class="card mb-3 border-secondary border-opacity-25">
+                    <div class="card-header d-flex justify-content-between align-items-center bg-transparent">
+                        <h5 class="mb-0">Academic Subjects</h5>
+                        <span class="badge bg-secondary">Max 100 Marks</span>
+                    </div>
+                    <div class="card-body" id="subjectsContainer">
+                        <!-- Initial Subject -->
+                        <div class="subject-input row g-2 mb-2 align-items-center">
+                            <div class="col-md-6">
+                                <input type="text" class="form-control" placeholder="Subject Name (e.g., Math)" required>
+                            </div>
+                            <div class="col-md-4">
+                                <input type="number" class="form-control" placeholder="Marks" min="0" max="100" required>
+                                <div class="invalid-feedback">0-100 only.</div>
+                            </div>
+                            <div class="col-md-2 text-end">
+                                <button type="button" class="btn btn-outline-danger btn-sm remove-subject" disabled><i class="bi bi-trash"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="addSubject">
+                            <i class="bi bi-plus-circle"></i> Add Subject
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Action Buttons -->
+                <div class="d-flex gap-2 flex-wrap mt-4">
+                    <button type="button" class="btn btn-primary flex-grow-1" onclick="calculateMarks()">
+                        <i class="bi bi-cpu"></i> Calculate Result
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="resetForm()">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reset
+                    </button>
+                    <button type="button" class="btn btn-success" onclick="saveData()">
+                        <i class="bi bi-save"></i> Save Record
+                    </button>
+                </div>
+            </form>
+            
+            <!-- Result Display -->
+            <div class="result-card card mt-4 bg-body-tertiary" id="resultCard">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <h4 class="card-title">Performance Report</h4>
+                        <button class="btn btn-sm btn-outline-dark no-print" onclick="window.print()">
+                            <i class="bi bi-printer"></i> Print
+                        </button>
+                    </div>
+                    <hr>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Student:</strong> <span id="dispName" class="text-primary"></span></p>
+                            <p><strong>Roll No:</strong> <span id="dispRoll"></span></p>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <h2 id="dispGrade" class="display-4 mb-0"></h2>
+                            <span id="dispStatus" class="badge rounded-pill"></span>
+                        </div>
+                    </div>
+                    <div class="row mt-3 text-center">
+                        <div class="col-4 border-end">
+                            <small class="text-muted">Total</small>
+                            <div class="h5" id="dispTotal">0</div>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-muted">Percentage</small>
+                            <div class="h5" id="dispPercentage">0%</div>
+                        </div>
+                        <div class="col-4 border-start">
+                            <small class="text-muted">Subjects</small>
+                            <div class="h5" id="dispSubCount">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Charts Section -->
+            <div class="chart-wrapper row" id="chartContainer">
+                <div class="col-md-7 mb-3">
+                    <h6 class="text-center">Marks Distribution (Bar)</h6>
+                    <canvas id="marksChart"></canvas>
+                </div>
+                <div class="col-md-5 mb-3">
+                    <h6 class="text-center">Skill Analysis (Radar)</h6>
+                    <canvas id="radarChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- History Table -->
+            <div class="mt-5">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0"><i class="bi bi-clock-history"></i> Recent History</h5>
+                    <div class="btn-group">
+                        <button class="btn btn-sm btn-outline-success" onclick="exportCSV()">
+                            <i class="bi bi-file-earmark-spreadsheet"></i> CSV
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="clearHistory()">
+                            <i class="bi bi-trash3"></i> Clear
+                        </button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle" id="historyTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Name</th>
+                                <th>Roll</th>
+                                <th>Total</th>
+                                <th>%</th>
+                                <th>Grade</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                    <div id="emptyHistoryMsg" class="text-center text-muted py-3">No records found.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Theme Toggle Button -->
+    <button class="btn btn-dark theme-toggle no-print" id="themeBtn" onclick="toggleTheme()">
+        <i class="bi bi-moon-stars"></i>
+    </button>
+
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="liveToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header">
+                <strong class="me-auto" id="toastTitle">Notification</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body" id="toastMessage">
+                Action completed.
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    
+    <script>
+        let subjectCount = 1;
+        let barChartInstance = null;
+        let radarChartInstance = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadHistory();
+            updateClock();
+            setInterval(updateClock, 60000);
+            
+            // Check system theme preference
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                toggleTheme(); // Set to dark if system is dark
+            }
+        });
+
+        // Clock
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toLocaleDateString() + ' ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }
+
+        // Add Subject
+        document.getElementById('addSubject').addEventListener('click', () => {
+            subjectCount++;
+            const container = document.getElementById('subjectsContainer');
+            const newRow = document.createElement('div');
+            newRow.className = 'subject-input row g-2 mb-2 align-items-center fade-in';
+            newRow.innerHTML = `
+                <div class="col-md-6">
+                    <input type="text" class="form-control" placeholder="Subject Name" required>
+                </div>
+                <div class="col-md-4">
+                    <input type="number" class="form-control" placeholder="Marks" min="0" max="100" required>
+                    <div class="invalid-feedback">0-100 only.</div>
+                </div>
+                <div class="col-md-2 text-end">
+                    <button type="button" class="btn btn-outline-danger btn-sm remove-subject"><i class="bi bi-trash"></i></button>
+                </div>
+            `;
+            container.appendChild(newRow);
+            
+            // Focus on new input
+            newRow.querySelector('input').focus();
+            attachRemoveListeners();
+        });
+
+        function attachRemoveListeners() {
+            document.querySelectorAll('.remove-subject').forEach(btn => {
+                btn.onclick = (e) => {
+                    const rows = document.querySelectorAll('.subject-input');
+                    if (rows.length > 1) {
+                        e.target.closest('.subject-input').remove();
+                        subjectCount--;
+                    } else {
+                        showToast('Warning', 'You must have at least one subject.', 'text-bg-warning');
+                    }
+                };
+            });
+            // Disable delete if only 1 subject remains
+            const btns = document.querySelectorAll('.remove-subject');
+            btns[0].disabled = btns.length === 1;
+        }
+
+        // --- CORE LOGIC (UNCHANGED AS REQUESTED) ---
+        function calculateMarks() {
+            const form = document.getElementById('marksForm');
+            if (!form.checkValidity()) {
+                form.classList.add('was-validated');
+                showToast('Error', 'Please fill all fields correctly.', 'text-bg-danger');
+                return;
+            }
+
+            const name = document.getElementById('studentName').value.trim();
+            const roll = document.getElementById('rollNo').value.trim();
+            
+            const subjectInputs = document.querySelectorAll('.subject-input');
+            let totalMarks = 0;
+            let maxTotal = 0;
+            let subjectsData = [];
+            let isValid = true;
+
+            subjectInputs.forEach(input => {
+                const subName = input.querySelector('input[type="text"]').value.trim();
+                const marksVal = input.querySelector('input[type="number"]').value;
+                const marks = parseFloat(marksVal);
+
+                if (!subName || isNaN(marks) || marks < 0 || marks > 100) {
+                    isValid = false;
+                    return;
+                }
+                totalMarks += marks;
+                maxTotal += 100;
+                subjectsData.push({ name: subName, marks });
+            });
+
+            if (!isValid) {
+                showToast('Error', 'Invalid marks detected. Must be 0-100.', 'text-bg-danger');
+                return;
+            }
+
+            // Calculation Logic
+            const percentage = (totalMarks / maxTotal) * 100;
+            let grade = 'F';
+            if (percentage >= 90) grade = 'A';
+            else if (percentage >= 80) grade = 'B';
+            else if (percentage >= 70) grade = 'C';
+            else if (percentage >= 60) grade = 'D';
+            else if (percentage >= 40) grade = 'E';
+            
+            const status = percentage >= 40 ? 'Pass' : 'Fail';
+
+            // --- END CORE LOGIC ---
+
+            // Update UI
+            document.getElementById('dispName').innerText = name;
+            document.getElementById('dispRoll').innerText = roll;
+            document.getElementById('dispTotal').innerText = `${totalMarks} / ${maxTotal}`;
+            document.getElementById('dispPercentage').innerText = percentage.toFixed(2) + '%';
+            document.getElementById('dispSubCount').innerText = subjectsData.length;
+            
+            const gradeEl = document.getElementById('dispGrade');
+            gradeEl.innerText = grade;
+            gradeEl.className = `display-4 mb-0 fw-bold ${grade === 'F' ? 'text-danger' : 'text-success'}`;
+            
+            const statusEl = document.getElementById('dispStatus');
+            statusEl.innerText = status;
+            statusEl.className = `badge rounded-pill ${status === 'Pass' ? 'bg-success' : 'bg-danger'}`;
+
+            document.getElementById('resultCard').style.display = 'block';
+            
+            // Scroll to results
+            document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth' });
+
+            renderCharts(subjectsData);
+            showToast('Success', 'Calculation completed!', 'text-bg-success');
+        }
+
+        function renderCharts(data) {
+            const ctxBar = document.getElementById('marksChart');
+            const ctxRadar = document.getElementById('radarChart');
+            
+            document.getElementById('chartContainer').style.display = 'flex';
+
+            const labels = data.map(s => s.name);
+            const values = data.map(s => s.marks);
+            const themeColor = getComputedStyle(document.body).getPropertyValue('--bs-primary');
+
+            // Bar Chart
+            if (barChartInstance) barChartInstance.destroy();
+            barChartInstance = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Marks Obtained',
+                        data: values,
+                        backgroundColor: 'rgba(13, 110, 253, 0.6)',
+                        borderColor: 'rgba(13, 110, 253, 1)',
+                        borderWidth: 1,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    scales: { y: { beginAtZero: true, max: 100 } },
+                    responsive: true,
+                    animation: { duration: 1000 }
+                }
+            });
+
+            // Radar Chart (Advanced Feature)
+            if (radarChartInstance) radarChartInstance.destroy();
+            radarChartInstance = new Chart(ctxRadar, {
+                type: 'radar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Performance',
+                        data: values,
+                        fill: true,
+                        backgroundColor: 'rgba(25, 135, 84, 0.2)',
+                        borderColor: 'rgba(25, 135, 84, 1)',
+                        pointBackgroundColor: 'rgba(25, 135, 84, 1)',
+                    }]
+                },
+                options: {
+                    scales: {
+                        r: {
+                            angleLines: { display: false },
+                            suggestedMin: 0,
+                            suggestedMax: 100
+                        }
+                    },
+                    responsive: true
+                }
+            });
+        }
+
+        function saveData() {
+            const total = document.getElementById('dispTotal').innerText;
+            if (!total || total === '0') {
+                showToast('Wait', 'Please calculate marks before saving.', 'text-bg-warning');
+                return;
+            }
+
+            const record = {
+                id: Date.now(), // Unique ID for deletion
+                name: document.getElementById('studentName').value,
+                roll: document.getElementById('rollNo').value,
+                total: total,
+                percentage: document.getElementById('dispPercentage').innerText,
+                grade: document.getElementById('dispGrade').innerText,
+                status: document.getElementById('dispStatus').innerText,
+                date: new Date().toLocaleDateString()
+            };
+
+            let history = JSON.parse(localStorage.getItem('studentHistory')) || [];
+            history.unshift(record); // Add to top
+            localStorage.setItem('studentHistory', JSON.stringify(history));
+            
+            showToast('Saved', 'Student record added to database.', 'text-bg-primary');
+            loadHistory();
+        }
+
+        function loadHistory() {
+            const history = JSON.parse(localStorage.getItem('studentHistory')) || [];
+            const tbody = document.querySelector('#historyTable tbody');
+            const emptyMsg = document.getElementById('emptyHistoryMsg');
+            
+            tbody.innerHTML = '';
+            
+            if (history.length === 0) {
+                emptyMsg.style.display = 'block';
+                return;
+            }
+            emptyMsg.style.display = 'none';
+
+            history.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><strong>${item.name}</strong></td>
+                    <td>${item.roll}</td>
+                    <td>${item.total}</td>
+                    <td>${item.percentage}</td>
+                    <td><span class="badge bg-secondary">${item.grade}</span></td>
+                    <td><span class="${item.status === 'Pass' ? 'status-pass' : 'status-fail'}">${item.status}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-danger border-0" onclick="deleteItem(${item.id})">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function deleteItem(id) {
+            if(!confirm('Delete this record?')) return;
+            let history = JSON.parse(localStorage.getItem('studentHistory')) || [];
+            history = history.filter(item => item.id !== id);
+            localStorage.setItem('studentHistory', JSON.stringify(history));
+            loadHistory();
+            showToast('Deleted', 'Record removed.', 'text-bg-secondary');
+        }
+
+        function clearHistory() {
+            if(confirm('Are you sure you want to delete ALL history?')) {
+                localStorage.removeItem('studentHistory');
+                loadHistory();
+                showToast('Cleared', 'All records deleted.', 'text-bg-danger');
+            }
+        }
+
+        function exportCSV() {
+            const history = JSON.parse(localStorage.getItem('studentHistory')) || [];
+            if(history.length === 0) {
+                showToast('Empty', 'No data to export.', 'text-bg-warning');
+                return;
+            }
+            
+            let csv = 'Name,Roll No,Total,Percentage,Grade,Status,Date\n';
+            history.forEach(row => {
+                csv += `${row.name},${row.roll},"${row.total}",${row.percentage},${row.grade},${row.status},${row.date}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('hidden', '');
+            a.setAttribute('href', url);
+            a.setAttribute('download', 'student_marks_report.csv');
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('Exported', 'CSV file downloaded.', 'text-bg-success');
+        }
+
+        function resetForm() {
+            document.getElementById('marksForm').reset();
+            document.getElementById('marksForm').classList.remove('was-validated');
+            document.getElementById('resultCard').style.display = 'none';
+            document.getElementById('chartContainer').style.display = 'none';
+            
+            const extraSubjects = document.querySelectorAll('.subject-input');
+            for (let i = extraSubjects.length - 1; i > 0; i--) {
+                extraSubjects[i].remove();
+            }
+            subjectCount = 1;
+            
+            if (barChartInstance) barChartInstance.destroy();
+            if (radarChartInstance) radarChartInstance.destroy();
+            
+            showToast('Reset', 'Form cleared.', 'text-bg-secondary');
+        }
+
+        // Dark Mode Logic
+        function toggleTheme() {
+            const html = document.documentElement;
+            const btn = document.getElementById('themeBtn');
+            const icon = btn.querySelector('i');
+            
+            if (html.getAttribute('data-bs-theme') === 'light') {
+                html.setAttribute('data-bs-theme', 'dark');
+                btn.classList.replace('btn-dark', 'btn-light');
+                icon.classList.replace('bi-moon-stars', 'bi-sun');
+            } else {
+                html.setAttribute('data-bs-theme', 'light');
+                btn.classList.replace('btn-light', 'btn-dark');
+                icon.classList.replace('bi-sun', 'bi-moon-stars');
+            }
+        }
+
+        // Toast Helper
+        function showToast(title, message, bgClass = 'text-bg-primary') {
+            const toastEl = document.getElementById('liveToast');
+            document.getElementById('toastTitle').innerText = title;
+            document.getElementById('toastMessage').innerText = message;
+            
+            // Reset classes
+            toastEl.className = 'toast'; 
+            toastEl.classList.add(bgClass.split(' ')[0]); // simplified
+            
+            // Bootstrap colors usually need toast-container custom styling or direct class appends
+            // For simplicity in standard Bootstrap 5:
+            const header = toastEl.querySelector('.toast-header');
+            header.className = 'toast-header';
+            if(bgClass.includes('danger') || bgClass.includes('success') || bgClass.includes('primary')) {
+                toastEl.classList.add('text-white');
+                toastEl.classList.add(bgClass.replace('text-', 'bg-'));
+                header.classList.add('text-dark');
+            }
+
+            const toast = new bootstrap.Toast(toastEl);
+            toast.show();
+        }
+    </script>
+</body>
+</html>

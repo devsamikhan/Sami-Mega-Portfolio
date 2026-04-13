@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgeMaster Pro | Precision Chronometer</title>
+    
+    <!-- Dependencies -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* Theme: Dark (Default) */
+            --primary: #8b5cf6;
+            --secondary: #06b6d4;
+            --accent: #f43f5e;
+            --bg: #020617;
+            --card: rgba(15, 23, 42, 0.7);
+            --border: rgba(255, 255, 255, 0.08);
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --glass-blur: 24px;
+        }
+
+        [data-theme="light"] {
+            --bg: #f8fafc;
+            --card: rgba(255, 255, 255, 0.8);
+            --border: rgba(0, 0, 0, 0.1);
+            --text: #0f172a;
+            --text-muted: #64748b;
+        }
+
+        [data-theme="neon"] {
+            --primary: #39ff14;
+            --secondary: #00f3ff;
+            --accent: #ff00ff;
+            --bg: #000000;
+            --border: #39ff1444;
+            --card: rgba(0, 10, 0, 0.9);
+        }
+
+        [data-theme="classic"] {
+            --primary: #2563eb;
+            --secondary: #64748b;
+            --bg: #ffffff;
+            --text: #1e293b;
+            --card: #f1f5f9;
+            --border: #cbd5e1;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+            transition: background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        #glow-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            background: radial-gradient(600px circle at var(--x) var(--y), var(--primary), transparent 40%);
+            opacity: 0.08;
+            z-index: 1;
+        }
+
+        .container { width: 100%; max-width: 1200px; z-index: 10; position: relative; }
+
+        .glass-card {
+            background: var(--card);
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+            border: 1px solid var(--border);
+            border-radius: 32px;
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 40px;
+        }
+
+        /* Sidebar Inputs */
+        .sidebar { border-right: 1px solid var(--border); padding-right: 40px; }
+        
+        .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 30px; }
+        .logo-icon { background: linear-gradient(135deg, var(--primary), var(--secondary)); padding: 8px; border-radius: 12px; }
+        
+        .input-group { margin-bottom: 16px; }
+        label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--secondary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+        
+        input, select {
+            width: 100%; padding: 12px; background: rgba(0,0,0,0.1); border: 1px solid var(--border);
+            border-radius: 12px; color: inherit; outline: none; transition: 0.3s;
+        }
+        input:focus { border-color: var(--primary); box-shadow: 0 0 15px var(--primary); }
+
+        .btn-group { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+        
+        button {
+            padding: 14px; border-radius: 12px; border: none; font-weight: 700;
+            cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+
+        .btn-calc { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; }
+        .btn-calc:hover { transform: translateY(-2px); filter: brightness(1.1); }
+
+        .btn-secondary { background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid var(--border); }
+        .btn-secondary:hover { background: rgba(255,255,255,0.1); }
+
+        /* Results Area */
+        .main-content { display: none; position: relative; }
+        .active-content { display: block; animation: slideUp 0.6s cubic-bezier(0.23, 1, 0.32, 1); }
+
+        @keyframes slideUp { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: translateY(0); } }
+
+        /* Stats Grid */
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 25px; }
+        .stat-card {
+            background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+            padding: 20px; border-radius: 20px; text-align: center; transition: 0.3s;
+        }
+        .stat-card:hover { transform: translateY(-5px); border-color: var(--primary); }
+        .stat-val { display: block; font-size: 2.5rem; font-weight: 800; line-height: 1; margin-bottom: 5px; color: var(--primary); }
+        .stat-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
+
+        /* Live Mode Toggle */
+        .mode-toolbar {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;
+            background: rgba(0,0,0,0.1); padding: 10px 20px; border-radius: 14px;
+        }
+
+        /* Themes Picker */
+        .theme-picker { display: flex; gap: 8px; margin-top: 20px; }
+        .theme-btn { 
+            width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border); cursor: pointer;
+            transition: transform 0.2s; 
+        }
+        .theme-btn:hover { transform: scale(1.2); }
+
+        /* Progress Section */
+        .progress-section { margin-bottom: 25px; background: rgba(0,0,0,0.05); padding: 20px; border-radius: 20px; border: 1px solid var(--border); }
+        .bar-container { height: 8px; background: rgba(0,0,0,0.1); border-radius: 10px; overflow: hidden; margin-top: 10px;}
+        .bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--secondary)); width: 0%; transition: width 1s ease; }
+
+        /* Ticker Grid */
+        .ticker-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .ticker-item { 
+            display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.02); 
+            padding: 12px; border-radius: 14px; border: 1px solid var(--border);
+        }
+        .ticker-item span { font-weight: 700; font-size: 1rem; }
+        .ticker-item small { color: var(--text-muted); display: block; font-size: 0.6rem; text-transform: uppercase; }
+
+        /* Mobile */
+        @media (max-width: 950px) {
+            .glass-card { grid-template-columns: 1fr; padding: 25px; }
+            .sidebar { border-right: none; border-bottom: 1px solid var(--border); padding: 0 0 25px 0; }
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        /* Print Settings */
+        @media print {
+            body { background: white !important; color: black !important; }
+            .sidebar, .mode-toolbar, .theme-picker { display: none !important; }
+            .glass-card { border: none; box-shadow: none; display: block; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="glow-overlay"></div>
+
+    <div class="container">
+        <div class="glass-card" id="captureArea">
+            <!-- SIDEBAR -->
+            <aside class="sidebar">
+                <div class="brand">
+                    <div class="logo-icon"><i data-lucide="timer" color="white"></i></div>
+                    <h2>AgeMaster<span style="color:var(--secondary)">.</span>Pro</h2>
+                </div>
+
+                <div id="inputContainer">
+                    <div class="input-group">
+                        <label>Participant Name</label>
+                        <input type="text" id="userName" placeholder="e.g. Alex" aria-label="User Name">
+                    </div>
+
+                    <div class="input-group">
+                        <label>Birth Date & Time</label>
+                        <div style="display: flex; gap: 8px;">
+                            <input type="date" id="dob" style="flex: 2;">
+                            <input type="time" id="tob" value="00:00" style="flex: 1;">
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Timezone (Optional)</label>
+                        <select id="timezone">
+                            <option value="UTC">Local Time</option>
+                            <option value="America/New_York">New York (EST)</option>
+                            <option value="Europe/London">London (GMT)</option>
+                            <option value="Asia/Tokyo">Tokyo (JST)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn-calc" id="analyzeBtn">
+                        <i data-lucide="zap"></i> Run Precision Analysis
+                    </button>
+                    <button class="btn-secondary" id="compareToggle">
+                        <i data-lucide="users"></i> Compare Mode
+                    </button>
+                </div>
+
+                <div class="theme-picker">
+                    <div class="theme-btn" data-theme="dark" style="background: #020617;"></div>
+                    <div class="theme-btn" data-theme="light" style="background: #f8fafc;"></div>
+                    <div class="theme-btn" data-theme="neon" style="background: #39ff14;"></div>
+                    <div class="theme-btn" data-theme="classic" style="background: #2563eb;"></div>
+                </div>
+            </aside>
+
+            <!-- MAIN RESULTS -->
+            <main class="main-content" id="analysisUI">
+                <div class="mode-toolbar">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <i data-lucide="activity" size="18"></i>
+                        <span style="font-size: 0.8rem; font-weight: 700;">Live Precision Mode</span>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button onclick="window.print()" class="btn-secondary" style="padding: 6px 12px; font-size: 0.7rem;">
+                            <i data-lucide="download" size="14"></i> PDF
+                        </button>
+                        <button id="copyBtn" class="btn-secondary" style="padding: 6px 12px; font-size: 0.7rem;">
+                            <i data-lucide="copy" size="14"></i> Copy
+                        </button>
+                    </div>
+                </div>
+
+                <div id="welcomeHeading" style="margin-bottom: 20px;">
+                    <h1 style="font-size: 1.8rem; font-weight: 800;"><span id="displayName">User</span></h1>
+                    <p style="color: var(--text-muted); font-size: 0.85rem;">Temporal analysis based on ISO-8601 standards.</p>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-val" id="outYears">00</span>
+                        <span class="stat-label">Years</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-val" id="outMonths">00</span>
+                        <span class="stat-label">Months</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-val" id="outDays">00</span>
+                        <span class="stat-label">Days</span>
+                    </div>
+                </div>
+
+                <div id="exactMode" style="margin-bottom: 25px;">
+                    <h3 style="font-size: 0.75rem; color: var(--accent); margin-bottom: 10px; text-transform: uppercase;">Exact Life Duration</h3>
+                    <div class="ticker-grid">
+                        <div class="ticker-item">
+                            <i data-lucide="clock"></i>
+                            <div><small>Hours</small><span id="tickHours">0</span></div>
+                        </div>
+                        <div class="ticker-item">
+                            <i data-lucide="hash"></i>
+                            <div><small>Minutes</small><span id="tickMins">0</span></div>
+                        </div>
+                        <div class="ticker-item">
+                            <i data-lucide="timer"></i>
+                            <div><small>Seconds</small><span id="tickSecs">0</span></div>
+                        </div>
+                        <div class="ticker-item">
+                            <i data-lucide="milestone"></i>
+                            <div><small>Days Lived</small><span id="tickTotalDays">0</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="progress-section">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700;">
+                        <span>Year Progress to Birthday</span>
+                        <span id="percentText">0%</span>
+                    </div>
+                    <div class="bar-container">
+                        <div class="bar-fill" id="lifeBar"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * AgeMaster Pro Controller
+         * A SaaS-level architectural approach to state and UI management
+         */
+        class AgeMaster {
+            constructor() {
+                this.state = {
+                    dob: null,
+                    tob: '00:00',
+                    name: 'Explorer',
+                    isActive: false,
+                    intervalId: null,
+                    theme: 'dark'
+                };
+
+                this.init();
+            }
+
+            init() {
+                lucide.createIcons();
+                this.bindEvents();
+                this.loadState();
+                this.initMouseGlow();
+            }
+
+            bindEvents() {
+                document.getElementById('analyzeBtn').addEventListener('click', () => this.startAnalysis());
+                document.getElementById('copyBtn').addEventListener('click', () => this.copyResults());
+                
+                // Theme Switching
+                document.querySelectorAll('.theme-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => this.setTheme(e.target.dataset.theme));
+                });
+
+                // Comparison Mode (Placeholder logic for expansion)
+                document.getElementById('compareToggle').addEventListener('click', () => {
+                    alert("SaaS Feature: Comparison mode allows analyzing two birth dates side-by-side. Currently in Beta.");
+                });
+            }
+
+            initMouseGlow() {
+                document.addEventListener('mousemove', e => {
+                    const x = e.clientX;
+                    const y = e.clientY;
+                    document.documentElement.style.setProperty('--x', `${x}px`);
+                    document.documentElement.style.setProperty('--y', `${y}px`);
+                });
+            }
+
+            setTheme(theme) {
+                document.documentElement.setAttribute('data-theme', theme);
+                localStorage.setItem('am_theme', theme);
+                this.state.theme = theme;
+            }
+
+            loadState() {
+                const saved = {
+                    name: localStorage.getItem('am_name'),
+                    dob: localStorage.getItem('am_dob'),
+                    theme: localStorage.getItem('am_theme') || 'dark'
+                };
+
+                if (saved.name) document.getElementById('userName').value = saved.name;
+                if (saved.dob) document.getElementById('dob').value = saved.dob;
+                this.setTheme(saved.theme);
+            }
+
+            startAnalysis() {
+                const dob = document.getElementById('dob').value;
+                const tob = document.getElementById('tob').value;
+                const name = document.getElementById('userName').value || 'Explorer';
+
+                if (!dob) {
+                    this.notify("Please select a valid birth date.", "error");
+                    return;
+                }
+
+                this.state = { ...this.state, dob, tob, name, isActive: true };
+                localStorage.setItem('am_name', name);
+                localStorage.setItem('am_dob', dob);
+
+                document.getElementById('displayName').innerText = `Results for ${name}`;
+                document.getElementById('analysisUI').classList.add('active-content');
+
+                // Visual Feedback
+                this.triggerCelebration();
+                gsap.from(".stat-card", { y: 20, opacity: 0, stagger: 0.1, duration: 0.6, ease: "power2.out" });
+
+                // Start Loop
+                if (this.state.intervalId) cancelAnimationFrame(this.state.intervalId);
+                this.updateLoop();
+            }
+
+            updateLoop() {
+                if (!this.state.isActive) return;
+
+                this.calculatePrecisionAge();
+                this.state.intervalId = requestAnimationFrame(() => this.updateLoop());
+            }
+
+            calculatePrecisionAge() {
+                const birth = new Date(`${this.state.dob}T${this.state.tob}`);
+                const now = new Date();
+                const diffMs = now - birth;
+
+                if (diffMs < 0) return;
+
+                // 1. Precise Years/Months/Days logic
+                let years = now.getFullYear() - birth.getFullYear();
+                let months = now.getMonth() - birth.getMonth();
+                let days = now.getDate() - birth.getDate();
+
+                if (days < 0) {
+                    const lastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+                    days += lastMonth.getDate();
+                    months--;
+                }
+                if (months < 0) {
+                    months += 12;
+                    years--;
+                }
+
+                // 2. High Frequency Tickers
+                const totalSeconds = Math.floor(diffMs / 1000);
+                const hours = Math.floor(totalSeconds / 3600);
+                const minutes = Math.floor(totalSeconds / 60);
+                const totalDays = Math.floor(totalSeconds / 86400);
+
+                // Update UI DOM (Optimized by direct ID access)
+                document.getElementById('outYears').innerText = years;
+                document.getElementById('outMonths').innerText = months;
+                document.getElementById('outDays').innerText = days;
+                
+                document.getElementById('tickHours').innerText = hours.toLocaleString();
+                document.getElementById('tickMins').innerText = minutes.toLocaleString();
+                document.getElementById('tickSecs').innerText = totalSeconds.toLocaleString();
+                document.getElementById('tickTotalDays').innerText = totalDays.toLocaleString();
+
+                // 3. Birthday Progress
+                let nextBday = new Date(now.getFullYear(), birth.getMonth(), birth.getDate());
+                if (nextBday < now) nextBday.setFullYear(now.getFullYear() + 1);
+                
+                const lastBday = new Date(nextBday); lastBday.setFullYear(nextBday.getFullYear() - 1);
+                const yearProgress = ((now - lastBday) / (nextBday - lastBday)) * 100;
+
+                document.getElementById('lifeBar').style.width = `${yearProgress}%`;
+                document.getElementById('percentText').innerText = `${Math.floor(yearProgress)}%`;
+            }
+
+            triggerCelebration() {
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: [getComputedStyle(document.documentElement).getPropertyValue('--primary').trim(), '#ffffff']
+                });
+            }
+
+            copyResults() {
+                const text = `AgeMaster Pro Analysis for ${this.state.name}:\nYears: ${document.getElementById('outYears').innerText}\nMonths: ${document.getElementById('outMonths').innerText}\nDays: ${document.getElementById('outDays').innerText}`;
+                navigator.clipboard.writeText(text);
+                this.notify("Results copied to clipboard!");
+            }
+
+            notify(msg) {
+                // Simplified toast
+                const toast = document.createElement('div');
+                toast.style = "position:fixed; bottom:20px; right:20px; background:var(--primary); color:white; padding:12px 24px; border-radius:12px; z-index:100; font-weight:bold;";
+                toast.innerText = msg;
+                document.body.appendChild(toast);
+                setTimeout(() => toast.remove(), 3000);
+            }
+        }
+
+        // Initialize on load
+        const app = new AgeMaster();
+    </script>
+</body>
+</html>

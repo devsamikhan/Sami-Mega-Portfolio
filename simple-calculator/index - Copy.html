@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DJ-Grade Music Visualizer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        neon: {
+                            pink: '#ff00ff',
+                            blue: '#00ffff',
+                            green: '#00ff00'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-black text-white font-sans">
+    <div class="container mx-auto p-4 h-screen flex flex-col">
+        <header class="text-center mb-4">
+            <h1 class="text-4xl font-bold text-neon-pink">DJ Visualizer Pro</h1>
+            <p class="text-gray-400">Real-time lyrics & audio-reactive visuals</p>
+        </header>
+        
+        <div class="flex-1 relative">
+            <canvas id="visualizer" class="w-full h-full border border-neon-blue rounded-lg bg-black"></canvas>
+            <div id="lyrics-overlay" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div id="lyrics-text" class="text-2xl font-mono text-center text-neon-green opacity-0 transition-opacity"></div>
+            </div>
+        </div>
+        
+        <div class="controls flex justify-center space-x-4 mt-4 flex-wrap">
+            <input type="file" id="audio-upload" accept="audio/*" class="hidden">
+            <button id="play-pause" class="bg-neon-blue px-4 py-2 rounded hover:bg-neon-pink">Play</button>
+            <button id="mic-toggle" class="bg-gray-700 px-4 py-2 rounded">Mic Off</button>
+            <button id="mode-selector" class="bg-gray-700 px-4 py-2 rounded">Mode: Bars</button>
+            <input type="range" id="playback-speed" min="0.5" max="2" step="0.1" value="1" class="w-24">
+            <label class="text-sm">Speed</label>
+            <input type="range" id="particle-density" min="1" max="10" step="1" value="5" class="w-20 ml-1">
+            <label class="text-sm">Part Density</label>
+            <input type="range" id="trail-length" min="1" max="5" step="0.5" value="1" class="w-20 ml-1">
+            <label class="text-sm">Trail Len</label>
+            <button id="color-theme" class="bg-gray-700 px-4 py-2 rounded">Theme: Neon</button>
+            <button id="lyrics-toggle" class="bg-gray-700 px-4 py-2 rounded">Toggle Lyrics</button>
+            <button id="fullscreen" class="bg-gray-700 px-4 py-2 rounded">Fullscreen</button>
+            <input type="range" id="volume" min="0" max="1" step="0.1" value="1" class="w-24">
+            <label class="text-sm">Bass Sens: <input type="range" id="bass-sens" min="0.5" max="2" step="0.1" value="1" class="w-20 ml-1"></label>
+        </div>
+        
+        <audio id="audio" controls class="hidden"></audio>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+    const audio = document.getElementById('audio');
+    const audioUpload = document.getElementById('audio-upload');
+    const playPauseBtn = document.getElementById('play-pause');
+    const canvas = document.getElementById('visualizer');
+    const ctx = canvas.getContext('2d');
+    const lyricsOverlay = document.getElementById('lyrics-overlay');
+    const lyricsText = document.getElementById('lyrics-text');
+    
+    let audioContext;
+    let analyser;
+    let source;
+    let dataArray;
+    let isPlaying = false;
+    let animationId;
+    
+    // Resize canvas
+    function resizeCanvas() {
+        canvas.width = canvas.offsetWidth * window.devicePixelRatio;
+        canvas.height = canvas.offsetHeight * window.devicePixelRatio;
+        ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+    
+    // Audio setup
+    audioUpload.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            audio.src = URL.createObjectURL(file);
+            audio.load();
+        }
+    });
+    
+    playPauseBtn.addEventListener('click', function() {
+        if (!isPlaying) {
+            audio.play();
+            initAudioContext();
+            playPauseBtn.textContent = 'Pause';
+            isPlaying = true;
+            renderVisualizer();
+        } else {
+            audio.pause();
+            if (source) source.stop();
+            playPauseBtn.textContent = 'Play';
+            isPlaying = false;
+            cancelAnimationFrame(animationId);
+        }
+    });
+    
+    function initAudioContext() {
+        if (!audioContext) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = audioContext.createAnalyser();
+            analyser.fftSize = 256;
+            const bufferLength = analyser.frequencyBinCount;
+            dataArray = new Uint8Array(bufferLength);
+            
+            source = audioContext.createMediaElementSource(audio);
+            source.connect(analyser);
+            analyser.connect(audioContext.destination);
+        }
+    }
+    
+    function renderVisualizer() {
+        if (!isPlaying) return;
+        
+        analyser.getByteFrequencyData(dataArray);
+        const timeData = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteTimeDomainData(timeData);
+        
+        // Clear with trail
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        let avgBass = 0, avgMids = 0, avgHighs = 0;
+        for (let i = 0; i < 15; i++) avgBass += dataArray[i];
+        for (let i = 15; i < 80; i++) avgMids += dataArray[i];
+        for (let i = 80; i < dataArray.length; i++) avgHighs += dataArray[i];
+        avgBass /= 15; avgMids /= 65; avgHighs /= (dataArray.length - 80);
+        const bassIntensity = avgBass / 255;
+        const midMotion = avgMids / 255;
+        const highSparkle = avgHighs / 255;
+        
+        let lastBass = 0;
+        let isBeat = false;
+        const beatThreshold = 1.5;
+        
+        // Beat detection
+        if (bassIntensity > lastBass * beatThreshold) {
+            isBeat = true;
+            // Trigger beat effects
+            if (currentMode === 'particles') {
+                // Extra particles on beat
+                for (let p = 0; p < 10 * bassIntensity; p++) {
+                    window.particles.push({
+                        x: centerX + (Math.random() - 0.5) * 100,
+                        y: centerY + (Math.random() - 0.5) * 100,
+                        vx: (Math.random() - 0.5) * 20,
+                        vy: (Math.random() - 0.5) * 20,
+                        life: 1,
+                        color: '#ff00ff'
+                    });
+                }
+            }
+        } else {
+            isBeat = false;
+        }
+        lastBass = bassIntensity;
+        
+        switch (currentMode) {
+            case 'bars':
+                const barWidth = canvas.width / (dataArray.length / 2);
+                let barX = 0;
+                for (let i = 0; i < dataArray.length / 2; i++) {
+                    const barHeight = dataArray[i] * (canvas.height / 255) * (1 + bassIntensity * bassSens);
+                    const hue = (i / (dataArray.length / 2)) * 360;
+                    ctx.fillStyle = `hsl(${hue}, 100%, ${50 + midMotion * 30}%)`;
+                    if (bassIntensity > 0.5 || isBeat) {
+                        ctx.shadowColor = `hsl(${hue}, 100%, 50%)`;
+                        ctx.shadowBlur = 15 * bassIntensity;
+                    }
+                    ctx.fillRect(barX, canvas.height - barHeight, barWidth, barHeight);
+                    barX += barWidth;
+                }
+                ctx.shadowBlur = 0;
+                break;
+                
+            case 'waveform':
+                ctx.lineWidth = 3 + highSparkle * 5;
+                ctx.strokeStyle = `hsl(${midMotion * 360}, 100%, 50%)`;
+                ctx.beginPath();
+                const sliceWidth = canvas.width / timeData.length;
+                let waveX = 0;
+                // Trail buffer for waveform
+                if (!window.waveTrail) window.waveTrail = [];
+                const currentWave = [];
+                for (let i = 0; i < timeData.length; i++) {
+                    const v = timeData[i] / 128;
+                    const y = (canvas.height / 2) + ((v - 1) * (canvas.height / 2)) * (1 + midMotion);
+                    currentWave.push({x: waveX, y: y});
+                    if (i === 0) ctx.moveTo(waveX, y);
+                    else ctx.lineTo(waveX, y);
+                    waveX += sliceWidth;
+                }
+                window.waveTrail.unshift(currentWave);
+                if (window.waveTrail.length > trailLength * 10) window.waveTrail.pop();
+                
+                // Draw trail
+                for (let t = 0; t < window.waveTrail.length; t++) {
+                    const alpha = (t / window.waveTrail.length) * 0.5;
+                    ctx.strokeStyle = `hsla(${midMotion * 360}, 100%, 50%, ${alpha})`;
+                    ctx.beginPath();
+                    const trail = window.waveTrail[t];
+                    for (let p = 0; p < trail.length; p++) {
+                        const px = (p / trail.length) * canvas.width;
+                        const py = trail[p].y;
+                        if (p === 0) ctx.moveTo(px, py);
+                        else ctx.lineTo(px, py);
+                    }
+                    ctx.stroke();
+                }
+                if (highSparkle > 0.3) {
+                    ctx.shadowColor = '#ffff00';
+                    ctx.shadowBlur = 20 * highSparkle;
+                }
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+                break;
+                
+            case 'circle':
+                ctx.lineWidth = 2 + bassIntensity * 3;
+                for (let i = 0; i < dataArray.length; i += 5) {
+                    const radius = (dataArray[i] / 255) * Math.min(canvas.width, canvas.height) / 3 * (1 + bassIntensity * bassSens);
+                    const angle = (i / dataArray.length) * Math.PI * 2;
+                    const circX = centerX + Math.cos(angle) * radius;
+                    const circY = centerY + Math.sin(angle) * radius;
+                    ctx.strokeStyle = `hsl(${(i / dataArray.length) * 360}, 100%, ${50 + highSparkle * 50}%)`;
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+                    if (bassIntensity > 0.4 || isBeat) {
+                        ctx.shadowBlur = 25 * bassIntensity;
+                        ctx.shadowColor = '#ff00ff';
+                    }
+                    ctx.stroke();
+                }
+                ctx.shadowBlur = 0;
+                break;
+                
+            case 'particles':
+                // Enhanced particle simulation
+                if (!window.particles) window.particles = [];
+                // Add new particles based on bass and density
+                const numNewParticles = Math.floor(5 * bassIntensity * particleDensity);
+                if (bassIntensity > 0.6 || isBeat) {
+                    for (let p = 0; p < numNewParticles; p++) {
+                        window.particles.push({
+                            x: centerX + (Math.random() - 0.5) * 200 * midMotion,
+                            y: centerY + (Math.random() - 0.5) * 200 * midMotion,
+                            vx: (Math.random() - 0.5) * 10 * midMotion,
+                            vy: (Math.random() - 0.5) * 10 * midMotion,
+                            life: 1,
+                            decay: 0.02 + (1 - highSparkle) * 0.01,
+                            color: `hsl(${Math.random() * 360}, 100%, ${50 + highSparkle * 50}%)`,
+                            size: 2 + highSparkle * 3
+                        });
+                    }
+                }
+                // Update and draw particles
+                window.particles = window.particles.filter(part => {
+                    part.x += part.vx;
+                    part.y += part.vy;
+                    part.life -= part.decay;
+                    if (part.life <= 0 || part.x < 0 || part.x > canvas.width || part.y < 0 || part.y > canvas.height) return false;
+                    
+                    const alpha = part.life;
+                    ctx.fillStyle = part.color.replace(')', `, ${alpha})`).replace('hsl', 'hsla');
+                    ctx.beginPath();
+                    ctx.arc(part.x, part.y, part.size * alpha, 0, Math.PI * 2);
+                    ctx.fill();
+                    if (isBeat && Math.random() < 0.1) {
+                        ctx.shadowBlur = 10;
+                        ctx.shadowColor = '#ffff00';
+                    }
+                    return true;
+                });
+                ctx.shadowBlur = 0;
+                break;
+                
+            case '3d':
+                if (renderer && scene && particles3d) {
+                    const positions = particleGeometry.attributes.position.array;
+                    const numParticles3d = positions.length / 3;
+                    for (let i = 0; i < numParticles3d; i++) {
+                        const idx = i * 3;
+                        // React to bass: scale position
+                        positions[idx] *= (1 + bassIntensity * 0.05 * bassSens);
+                        positions[idx + 1] += Math.sin(time + i) * midMotion * 0.1;
+                        positions[idx + 2] += Math.cos(time + i) * highSparkle * 0.05;
+                        
+                        // Update colors
+                        const colors = particleGeometry.attributes.color.array;
+                        colors[idx] = (colors[idx] + bassIntensity * 0.02) % 1;
+                        colors[idx + 1] = (colors[idx + 1] + midMotion * 0.01) % 1;
+                        colors[idx + 2] = (colors[idx + 2] + highSparkle * 0.02) % 1;
+                    }
+                    particleGeometry.attributes.position.needsUpdate = true;
+                    particleGeometry.attributes.color.needsUpdate = true;
+                    
+                    particleMaterial.size = 0.05 + bassIntensity * 0.3 + (isBeat ? 0.1 : 0);
+                    
+                    // Beat effect: camera shake
+                    if (isBeat) {
+                        camera.position.x += (Math.random() - 0.5) * 0.2;
+                        camera.position.y += (Math.random() - 0.5) * 0.1;
+                    }
+                    
+                    // Rotation
+                    particles3d.rotation.y += 0.005 * (1 + midMotion);
+                    particles3d.rotation.x += 0.003 * highSparkle;
+                    
+                    renderer.render(scene, camera);
+                }
+                break;
+                
+            case 'gradient':
+                // Detailed gradient flows
+                const time = Date.now() * 0.001;
+                ctx.globalCompositeOperation = 'screen';
+                const numFlows = 12 + Math.floor(bassIntensity * 20);
+                for (let f = 0; f < numFlows; f++) {
+                    const angle = (f / numFlows) * Math.PI * 2 + time * (0.2 + midMotion * 0.8);
+                    const dist = canvas.width / 3 + bassIntensity * canvas.width / 2;
+                    const gradX1 = centerX + Math.cos(angle) * dist;
+                    const gradY1 = centerY + Math.sin(angle) * dist;
+                    const gradX2 = centerX + Math.cos(angle + Math.PI) * dist * 0.5;
+                    const gradY2 = centerY + Math.sin(angle + Math.PI) * dist * 0.5;
+                    
+                    const gradient = ctx.createLinearGradient(gradX1, gradY1, gradX2, gradY2);
+                    const baseHue = (time * 50 + f * 30) % 360;
+                    const intensity = bassIntensity + highSparkle;
+                    gradient.addColorStop(0, `hsla(${baseHue}, 100%, 90%, ${0.6 * intensity})`);
+                    gradient.addColorStop(0.3, `hsla(${baseHue + 60}, 80%, 70%, ${0.4 * midMotion})`);
+                    gradient.addColorStop(0.7, `hsla(${baseHue + 120}, 60%, 50%, ${0.2})`);
+                    gradient.addColorStop(1, `hsla(${baseHue + 180}, 40%, 30%, 0)`);
+                    
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    
+                    if (isBeat) {
+                        ctx.shadowColor = `hsl(${baseHue}, 100%, 50%)`;
+                        ctx.shadowBlur = 40 * bassIntensity;
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        ctx.shadowBlur = 0;
+                    }
+                }
+                ctx.globalCompositeOperation = 'source-over';
+                break;
+        }
+        
+        // Global beat effects
+        if (bassIntensity > 0.7 || isBeat) {
+            // Enhanced shake and lyrics highlight
+            const shakeIntensity = isBeat ? 30 : 20;
+            canvas.style.transform = `translate(${(Math.random() - 0.5) * shakeIntensity}px, ${(Math.random() - 0.5) * shakeIntensity}px) scale(1.02)`;
+            lyricsText.style.textShadow = `0 0 ${shakeIntensity * bassIntensity}px #ff00ff, 0 0 ${shakeIntensity / 2}px #00ffff`;
+            if (isBeat) {
+                lyricsText.style.color = '#ffff00';
+                lyricsText.style.transform = 'scale(1.1)';
+                setTimeout(() => {
+                    lyricsText.style.color = '#00ff00';
+                    lyricsText.style.transform = 'scale(1)';
+                }, 200);
+            }
+            setTimeout(() => {
+                canvas.style.transform = '';
+                lyricsText.style.textShadow = '0 0 5px #00ff00';
+            }, 150);
+        }
+        
+        animationId = requestAnimationFrame(renderVisualizer);
+    }
+    
+    // Move beat detection variables outside
+    let lastBass = 0;
+    const beatThreshold = 1.5;
+            canvas.style.transform = `translate(${(Math.random() - 0.5) * 20}px, ${(Math.random() - 0.5) * 20}px) scale(1.02)`;
+            lyricsText.style.textShadow = `0 0 ${30 * bassIntensity}px #ff00ff`;
+            setTimeout(() => {
+                canvas.style.transform = '';
+                lyricsText.style.textShadow = '0 0 5px #00ff00';
+            }, 150);
+        }
+        
+        animationId = requestAnimationFrame(renderVisualizer);
+    }
+    
+    // Speech Recognition for lyrics
+    let recognition;
+    function initSpeechRecognition() {
+        if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+            console.warn('Speech recognition not supported');
+            return;
+        }
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = 'en-US'; // Default, can detect/change
+        
+        recognition.onresult = function(event) {
+            let transcript = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                if (event.results[i].isFinal) {
+                    transcript += event.results[i][0].transcript + ' ';
+                }
+            }
+            if (transcript) {
+                lyricsText.textContent = transcript.trim();
+                lyricsText.classList.add('opacity-100');
+                // Highlight current phrase
+                lyricsText.style.color = '#00ffff';
+                setTimeout(() => { lyricsText.style.color = '#00ff00'; }, 1000);
+            }
+        };
+        
+        recognition.onerror = function(event) {
+            console.error('Speech recognition error:', event.error);
+        };
+    }
+    
+    // Visualizer modes
+    let currentMode = 'bars'; // bars, waveform, circle, particles, 3d, gradient
+    const modeBtn = document.getElementById('mode-selector');
+    modeBtn.addEventListener('click', function() {
+        const modes = ['bars', 'waveform', 'circle', 'particles', '3d', 'gradient'];
+        const currentIndex = modes.indexOf(currentMode);
+        currentMode = modes[(currentIndex + 1) % modes.length];
+        modeBtn.textContent = `Mode: ${currentMode.charAt(0).toUpperCase() + currentMode.slice(1)}`;
+        
+        // Init 3D if switching to 3d
+        if (currentMode === '3d') {
+            init3D();
+        } else if (previousMode === '3d') {
+            cleanup3D();
+        }
+        previousMode = currentMode;
+    });
+    
+    let previousMode = 'bars';
+    let scene, camera, renderer, particleGeometry, particleMaterial, particles3d;
+    
+    function init3D() {
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(75, canvas.width / canvas.height, 0.1, 1000);
+        renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+        renderer.setSize(canvas.offsetWidth, canvas.offsetHeight);
+        camera.position.z = 5;
+        
+        // 3D particles
+        const numParticles = 1000;
+        particleGeometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(numParticles * 3);
+        const colors = new Float32Array(numParticles * 3);
+        for (let i = 0; i < numParticles; i++) {
+            positions[i * 3] = (Math.random() - 0.5) * 10;
+            positions[i * 3 + 1] = (Math.random() - 0.5) * 10;
+            positions[i * 3 + 2] = (Math.random() - 0.5) * 10;
+            colors[i * 3] = Math.random();
+            colors[i * 3 + 1] = Math.random();
+            colors[i * 3 + 2] = Math.random();
+        }
+        particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        particleGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        
+        particleMaterial = new THREE.PointsMaterial({ size: 0.1, vertexColors: true });
+        particles3d = new THREE.Points(particleGeometry, particleMaterial);
+        scene.add(particles3d);
+    }
+    
+    function cleanup3D() {
+        if (particles3d) scene.remove(particles3d);
+        if (renderer) renderer.dispose();
+        particles3d = null;
+        scene = null;
+        camera = null;
+        renderer = null;
+    }
+    
+    // Playback speed control
+    document.getElementById('playback-speed').addEventListener('input', function(e) {
+        audio.playbackRate = parseFloat(e.target.value);
+    });
+    
+    // Particle density
+    let particleDensity = 5;
+    document.getElementById('particle-density').addEventListener('input', function(e) {
+        particleDensity = parseFloat(e.target.value);
+    });
+    
+    // Trail length for waveform
+    let trailLength = 1;
+    document.getElementById('trail-length').addEventListener('input', function(e) {
+        trailLength = parseFloat(e.target.value);
+    });
+    
+    // Additional controls
+    const lyricsToggle = document.getElementById('lyrics-toggle');
+    let lyricsVisible = true;
+    lyricsToggle.addEventListener('click', function() {
+        lyricsVisible = !lyricsVisible;
+        lyricsOverlay.style.display = lyricsVisible ? 'flex' : 'none';
+        lyricsToggle.textContent = lyricsVisible ? 'Hide Lyrics' : 'Show Lyrics';
+    });
+    
+    const fullscreenBtn = document.getElementById('fullscreen');
+    fullscreenBtn.addEventListener('click', function() {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen();
+            fullscreenBtn.textContent = 'Exit Fullscreen';
+        } else {
+            document.exitFullscreen();
+            fullscreenBtn.textContent = 'Fullscreen';
+        }
+    });
+    
+    const colorThemeBtn = document.getElementById('color-theme');
+    let currentTheme = 0;
+    const themes = [
+        { pink: '#ff00ff', blue: '#00ffff', green: '#00ff00' },
+        { pink: '#ff1493', blue: '#00bfff', green: '#32cd32' },
+        { pink: '#ff69b4', blue: '#1e90ff', green: '#7fff00' }
+    ];
+    colorThemeBtn.addEventListener('click', function() {
+        currentTheme = (currentTheme + 1) % themes.length;
+        const theme = themes[currentTheme];
+        document.documentElement.style.setProperty('--neon-pink', theme.pink);
+        document.documentElement.style.setProperty('--neon-blue', theme.blue);
+        document.documentElement.style.setProperty('--neon-green', theme.green);
+        colorThemeBtn.textContent = `Theme: ${['Neon', 'Vivid', 'Bright'][currentTheme]}`;
+    });
+    
+    // Bass sensitivity
+    let bassSens = 1;
+    document.getElementById('bass-sens').addEventListener('input', function(e) {
+        bassSens = parseFloat(e.target.value);
+    });
+    
+    // Microphone support for live DJ mode
+    const micToggle = document.getElementById('mic-toggle');
+    let mediaStreamSource;
+    let isMicActive = false;
+    micToggle.addEventListener('click', async function() {
+        if (!isMicActive) {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                if (audioContext) {
+                    mediaStreamSource = audioContext.createMediaStreamSource(stream);
+                    mediaStreamSource.connect(analyser);
+                }
+                isMicActive = true;
+                micToggle.textContent = 'Mic On';
+                micToggle.classList.add('bg-red-500');
+                if (isPlaying) renderVisualizer(); // Start viz if playing
+            } catch (err) {
+                console.error('Mic access denied:', err);
+            }
+        } else {
+            if (mediaStreamSource) {
+                mediaStreamSource.disconnect();
+            }
+            isMicActive = false;
+            micToggle.textContent = 'Mic Off';
+            micToggle.classList.remove('bg-red-500');
+        }
+    });
+    
+    // Simple language detection stub (default en-US, can extend with audio analysis)
+    function detectLanguage() {
+        // Placeholder: assume en-US, could use Web Speech lang alternatives
+        recognition.lang = 'en-US';
+    }
+    
+    // Start recognition when playing
+    playPauseBtn.addEventListener('click', function() {
+        if (!isPlaying) {
+            audio.play();
+            initAudioContext();
+            initSpeechRecognition();
+            if (recognition) recognition.start();
+            playPauseBtn.textContent = 'Pause';
+            isPlaying = true;
+            renderVisualizer();
+        } else {
+            audio.pause();
+            if (source) source.stop();
+            if (recognition) recognition.stop();
+            playPauseBtn.textContent = 'Play';
+            isPlaying = false;
+            cancelAnimationFrame(animationId);
+            lyricsText.classList.remove('opacity-100');
+        }
+    });
+    
+    // Volume control
+    document.getElementById('volume').addEventListener('input', function(e) {
+        audio.volume = e.target.value;
+    });
+    
+    console.log('Visualizer app initialized');
+});
+    </script>
+</body>
+</html>

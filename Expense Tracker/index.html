@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Lumina | Smart Budget PKR</title>
+    
+    <!-- PWA Setup -->
+    <link rel="manifest" href='data:application/manifest+json;base64,ewogICJuYW1lIjogIkx1bWluYSBCdWRnZXQiLAogICJzaG9ydF9uYW1lIjogIkx1bWluYSIsCiAgInN0YXJ0X3VybCI6ICIuIiwKICAiZGlzcGxheSI6ICJzdGFuZGFsb25lIiwKICAiYmFja2dyb3VuZF9jb2xvciI6ICIjMGYxNzJhIiwKICAidGhlbWVfY29sb3IiOiAiIzYzNjZmMSIsCiAgImljb25zIjogW3sKICAgICJzcmMiOiAiaHR0cHM6Ly9maXZlLnN2ZyIsCiAgICAic2l6ZXMiOiAiNTEyeDUxMiIsCiAgICAidHlwZSI6ICJpbWFnZS9zdmcreG1sIgogIH1dCn0='>
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+
+    <!-- External Libraries -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.min.js"></script>
+
+    <style>
+        /* --- 2026 Design System --- */
+        :root {
+            --bg-body: #f8fafc;
+            --bg-card: rgba(255, 255, 255, 0.8);
+            --bg-input: #f1f5f9;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --accent: #6366f1; 
+            --accent-light: #e0e7ff;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --border: rgba(0, 0, 0, 0.06);
+            --shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+            --glass: blur(12px);
+            --font-mono: 'JetBrains Mono', monospace;
+            --font-sans: 'Inter', system-ui, sans-serif;
+            --ease: cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        [data-theme="dark"] {
+            --bg-body: #020617;
+            --bg-card: rgba(30, 41, 59, 0.4);
+            --bg-input: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #818cf8;
+            --accent-light: rgba(129, 140, 248, 0.2);
+            --border: rgba(255, 255, 255, 0.08);
+            --shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0; padding: 0;
+            font-family: var(--font-sans);
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden; /* App-like scroll */
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.4s var(--ease), color 0.4s var(--ease);
+        }
+
+        /* Scroll Area */
+        #app-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding-bottom: 100px;
+            scroll-behavior: smooth;
+        }
+        
+        .container { max-width: 600px; margin: 0 auto; padding: 24px; position: relative; }
+
+        /* --- Header --- */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-top: 10px; }
+        .logo { font-weight: 800; font-size: 1.4rem; letter-spacing: -0.03em; color: var(--text-primary); }
+        .logo span { 
+            background: linear-gradient(90deg, #8b5cf6, #3b82f6, #10b981);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            background-size: 300% 300%;
+            animation: gradient-shift 8s ease infinite;
+        }
+        @keyframes gradient-shift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .btn-icon {
+            background: var(--bg-card); border: 1px solid var(--border);
+            color: var(--text-primary); width: 40px; height: 40px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-icon:hover { transform: translateY(-2px); }
+        .btn-icon::before {
+            content: '';
+            position: absolute;
+            inset: -50%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.3) 0%, transparent 70%);
+            transform: scale(0);
+            transition: transform 0.3s ease;
+            z-index: 0;
+        }
+        .btn-icon:hover::before {
+            transform: scale(1);
+        }
+        .btn-icon i {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* --- Voice Control Button --- */
+        #voice-btn {
+            margin-left: 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        #voice-btn.listening {
+            background: rgba(139, 92, 246, 0.2);
+            border-color: #8b5cf6;
+            box-shadow: 0 0 10px rgba(139, 92, 246, 0.4);
+        }
+        #voice-btn i {
+            color: var(--text-primary);
+            transition: color 0.3s ease;
+        }
+        #voice-btn.listening i {
+            color: #8b5cf6;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- Budget Card (Advanced) --- */
+        .budget-card {
+            background: linear-gradient(135deg, rgba(30, 27, 75, 0.8) 0%, rgba(49, 46, 129, 0.9) 100%);
+            color: white;
+            border-radius: 28px;
+            padding: 28px;
+            position: relative;
+            overflow: visible;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 20px 40px -10px rgba(99, 102, 241, 0.3);
+            margin-bottom: 24px;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .budget-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 50px -10px rgba(99, 102, 241, 0.4);
+        }
+        .budget-card::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            background: linear-gradient(45deg, #8b5cf6, #ec4899, #3b82f6, #10b981);
+            border-radius: 30px;
+            z-index: -1;
+            animation: pulse-border 8s infinite linear;
+            filter: blur(8px);
+            opacity: 0.6;
+        }
+        @keyframes pulse-border {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+        
+        .budget-label { 
+            font-size: 0.85rem; 
+            opacity: 0.8; 
+            font-weight: 500; 
+            text-transform: uppercase; 
+            letter-spacing: 1px; 
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .budget-amount { 
+            font-size: 2.8rem; 
+            font-weight: 700; 
+            font-family: var(--font-mono); 
+            margin: 8px 0; 
+            letter-spacing: -1px; 
+            background: linear-gradient(90deg, #fff, #e0e7ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            background-size: 200% 200%;
+            animation: gradient-shift 6s ease infinite;
+        }
+        
+        .progress-container { margin-top: 20px; }
+        .progress-bar-bg { 
+            height: 8px; 
+            background: rgba(255,255,255,0.1); 
+            border-radius: 4px; 
+            overflow: hidden; 
+            position: relative; 
+            backdrop-filter: blur(2px);
+        }
+        .progress-bar-fill { 
+            height: 100%; 
+            background: var(--success); 
+            width: 0%; 
+            transition: width 1s var(--ease), background-color 0.4s; 
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+        }
+        .progress-bar-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: progress-glow 2s infinite;
+        }
+        @keyframes progress-glow {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .budget-meta { 
+            display: flex; 
+            justify-content: space-between; 
+            margin-top: 12px; 
+            font-size: 0.9rem; 
+            opacity: 0.9; 
+            gap: 10px;
+        }
+        
+        .daily-limit {
+            background: rgba(255,255,255,0.1);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            margin-top: 16px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+        }
+        .daily-limit:hover {
+            background: rgba(255,255,255,0.15);
+            transform: translateX(5px);
+        }
+
+        /* --- AI Insights --- */
+        .ai-insight {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(59, 130, 246, 0.1) 100%);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+        .ai-insight::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.1) 0%, transparent 70%);
+            animation: ai-pulse 8s infinite;
+            z-index: 0;
+        }
+        @keyframes ai-pulse {
+            0% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 0.5; }
+        }
+
+        /* --- 3D Visualization --- */
+        #3d-visualization {
+            width: 100%;
+            height: 300px;
+            margin: 24px 0;
+            border-radius: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: var(--glass);
+        }
+        .category-label {
+            position: absolute;
+            bottom: 20px;
+            transform: translateX(-50%);
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            text-align: center;
+            z-index: 10;
+        }
+        .category-label div {
+            background: rgba(0,0,0,0.2);
+            padding: 4px 8px;
+            border-radius: 8px;
+            margin-bottom: 4px;
+            backdrop-filter: blur(5px);
+        }
+
+        /* --- Cards & Lists --- */
+        .section-title { 
+            font-size: 1.1rem; 
+            font-weight: 700; 
+            margin-bottom: 16px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        .card { 
+            background: var(--bg-card); 
+            backdrop-filter: var(--glass); 
+            border: 1px solid var(--border); 
+            border-radius: 20px; 
+            padding: 16px; 
+            margin-bottom: 12px; 
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .tx-item { 
+            display: flex; 
+            align-items: center; 
+            padding: 12px 0; 
+            border-bottom: 1px solid var(--border); 
+            transition: background 0.2s ease;
+        }
+        .tx-item:hover {
+            background: rgba(99, 102, 241, 0.05);
+            border-radius: 12px;
+            margin: 0 -16px;
+            padding: 12px 16px;
+        }
+        .tx-item:last-child { border-bottom: none; }
+        .tx-icon {
+            width: 44px; height: 44px; border-radius: 14px; 
+            background: var(--bg-input); 
+            display: flex; align-items: center; justify-content: center; 
+            margin-right: 16px;
+            color: var(--text-primary);
+            transition: transform 0.3s ease;
+        }
+        .tx-item:hover .tx-icon {
+            transform: scale(1.1);
+        }
+        .tx-info h4 { margin: 0; font-size: 1rem; font-weight: 600; }
+        .tx-info p { margin: 2px 0 0; font-size: 0.8rem; color: var(--text-secondary); }
+        .tx-amount { margin-left: auto; font-family: var(--font-mono); font-weight: 700; font-size: 1rem; }
+
+        /* --- Inputs --- */
+        .input-field {
+            width: 100%; padding: 16px; border-radius: 16px; border: 2px solid var(--border);
+            background: var(--bg-input); color: var(--text-primary); font-size: 1.1rem;
+            outline: none; transition: 0.3s; font-family: var(--font-mono);
+            position: relative;
+            z-index: 1;
+        }
+        .input-field:focus { 
+            border-color: var(--accent); 
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+        .input-field::placeholder {
+            color: var(--text-secondary);
+            opacity: 0.7;
+        }
+
+        /* --- FAB & Nav --- */
+        .fab {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) scale(0);
+            width: 64px; height: 64px; border-radius: 50%; background: var(--accent);
+            color: white; border: none; box-shadow: 0 10px 40px rgba(99, 102, 241, 0.4);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; z-index: 100; 
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+                        box-shadow 0.3s ease;
+        }
+        .fab.visible { transform: translateX(-50%) scale(1); }
+        .fab:hover {
+            box-shadow: 0 12px 45px rgba(99, 102, 241, 0.6);
+            transform: translateX(-50%) scale(1.05);
+        }
+        .fab:active {
+            transform: translateX(-50%) scale(0.95);
+        }
+
+        .nav {
+            position: fixed; bottom: 0; left: 0; right: 0; height: 80px;
+            background: rgba(255,255,255,0.85); backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center;
+            padding-bottom: 20px; z-index: 90;
+            box-shadow: 0 -5px 20px -10px rgba(0,0,0,0.1);
+        }
+        [data-theme="dark"] .nav { 
+            background: rgba(2, 6, 23, 0.85); 
+            box-shadow: 0 -5px 20px -10px rgba(0,0,0,0.3);
+        }
+        .nav-item { 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            color: var(--text-secondary); 
+            font-size: 0.75rem; 
+            gap: 4px; 
+            background: none; 
+            border: none; 
+            cursor: pointer; 
+            padding: 8px; 
+            transition: all 0.2s ease;
+            position: relative;
+        }
+        .nav-item.active, .nav-item:hover {
+            color: var(--accent);
+        }
+        .nav-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            width: 6px;
+            height: 6px;
+            background: var(--accent);
+            border-radius: 50%;
+        }
+        
+        /* --- Modals --- */
+        .modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(5px);
+            display: flex; align-items: flex-end; justify-content: center; z-index: 200;
+            opacity: 0; pointer-events: none; transition: 0.3s;
+        }
+        .modal.open { 
+            opacity: 1; 
+            pointer-events: all; 
+        }
+        .modal-content {
+            background: var(--bg-body); 
+            width: 100%; 
+            max-width: 600px;
+            border-radius: 30px 30px 0 0; 
+            padding: 32px 24px;
+            transform: translateY(100%); 
+            transition: transform 0.4s var(--ease);
+            box-shadow: 0 -10px 50px -15px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        .modal-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, #8b5cf6, #3b82f6, #10b981);
+            opacity: 0.8;
+        }
+        .modal.open .modal-content { 
+            transform: translateY(0); 
+        }
+        
+        .modal h2 { 
+            margin-top: 0; 
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        .btn-primary {
+            width: 100%; 
+            padding: 16px; 
+            background: var(--accent); 
+            color: white;
+            border: none; 
+            border-radius: 16px; 
+            font-size: 1rem; 
+            font-weight: 600;
+            cursor: pointer; 
+            margin-top: 16px;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+        .btn-primary:hover {
+            background: #7c7ef9;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+        }
+        .btn-primary:active {
+            transform: translateY(1px);
+        }
+        
+        /* --- Voice Feedback --- */
+        .voice-feedback {
+            position: fixed; 
+            bottom: 90px; 
+            left: 50%; 
+            transform: translateX(-50%);
+            background: rgba(30, 27, 75, 0.9); 
+            color: white; 
+            padding: 12px 24px;
+            border-radius: 20px; 
+            backdrop-filter: blur(10px); 
+            border: 1px solid rgba(139, 92, 246, 0.5);
+            font-family: var(--font-mono); 
+            z-index: 1000; 
+            animation: fadeFeedback 3s forwards;
+            box-shadow: 0 8px 32px rgba(139, 92, 246, 0.3);
+            text-align: center;
+            max-width: 80%;
+        }
+        @keyframes fadeFeedback {
+            0% { opacity: 0; transform: translateX(-50%) translateY(20px); }
+            10% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            90% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+        }
+        
+        /* --- Utilities --- */
+        .mono { font-family: var(--font-mono); }
+        .text-green { color: var(--success); }
+        .text-red { color: var(--danger); }
+        .text-amber { color: var(--warning); }
+        .holo-text {
+            background: linear-gradient(90deg, #8b5cf6, #3b82f6, #10b981);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            background-size: 300% 300%;
+            animation: gradient-shift 8s ease infinite;
+        }
+        
+        .empty-state { 
+            text-align: center; 
+            padding: 40px; 
+            color: var(--text-secondary); 
+            opacity: 0.6; 
+        }
+        
+        .loader {
+            position: fixed; 
+            inset: 0; 
+            background: var(--bg-body); 
+            z-index: 999;
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+        }
+        .spinner { 
+            width: 40px; 
+            height: 40px; 
+            border: 4px solid var(--border); 
+            border-top-color: var(--accent); 
+            border-radius: 50%; 
+            animation: spin 1s linear infinite; 
+        }
+        @keyframes spin { 
+            100% { transform: rotate(360deg); } 
+        }
+
+        /* --- Neural Network Animation --- */
+        .neural-network {
+            position: relative;
+            height: 60px;
+            margin: 20px 0;
+        }
+        .neuron {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #8b5cf6;
+            border-radius: 50%;
+            animation: pulse-neuron 2s infinite;
+        }
+        @keyframes pulse-neuron {
+            0% { transform: scale(1); opacity: 0.7; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.7; }
+        }
+        .connection {
+            position: absolute;
+            background: linear-gradient(90deg, transparent, rgba(139, 92, 246, 0.5), transparent);
+            height: 2px;
+            animation: pulse-connection 2s infinite;
+        }
+        @keyframes pulse-connection {
+            0% { opacity: 0.3; }
+            50% { opacity: 0.8; }
+            100% { opacity: 0.3; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="loader" class="loader"><div class="spinner"></div></div>
+
+    <!-- Main Scroll Area -->
+    <div id="app-scroll">
+        <div class="container">
+            
+            <header class="header">
+                <div class="logo">lumina<span>.</span></div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <button id="voice-btn" onclick="app.toggleVoiceInput()">
+                        <i data-lucide="mic" id="mic-icon"></i>
+                    </button>
+                    <button class="btn-icon" onclick="app.toggleTheme()">
+                        <i data-lucide="moon" id="theme-icon"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div id="3d-visualization"></div>
+
+            <!-- AI Insights Section -->
+            <div class="ai-insight">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+                    <i data-lucide="brain" style="color: #8b5cf6; width: 20px; height: 20px;"></i>
+                    <span class="holo-text">AI Budget Assistant</span>
+                </div>
+                <p style="margin: 4px 0; font-size: 0.9rem; line-height: 1.4;">
+                    <span id="ai-insight-text">Analyzing your spending patterns...</span>
+                </p>
+                <div class="neural-network" id="neural-network"></div>
+            </div>
+
+            <!-- Budget Section -->
+            <div class="budget-card" id="budget-card-ui">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                    <div>
+                        <div class="budget-label">
+                            <i data-lucide="wallet" width="16"></i>
+                            <span>Remaining Budget</span>
+                        </div>
+                        <div class="budget-amount" id="remaining-display">Rs. 0</div>
+                    </div>
+                    <button onclick="app.openBudgetSettings()" style="background:none; border:none; opacity:0.7; cursor:pointer; padding: 8px;">
+                        <i data-lucide="settings-2" width="20" height="20"></i>
+                    </button>
+                </div>
+
+                <div class="progress-container">
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="budget-bar"></div>
+                    </div>
+                </div>
+
+                <div class="budget-meta">
+                    <span>Spent: <span id="spent-display" class="mono">Rs. 0</span></span>
+                    <span>Limit: <span id="limit-display" class="mono">Rs. 0</span></span>
+                </div>
+
+                <div class="daily-limit" id="daily-limit-box">
+                    <i data-lucide="target" width="16"></i>
+                    <span id="daily-safe-spend">Safe to spend today: Rs. 0</span>
+                </div>
+            </div>
+
+            <!-- Transactions List -->
+            <div class="section-title">
+                Recent Transactions
+                <span style="font-size: 0.8rem; color: var(--text-secondary);" id="month-label"></span>
+            </div>
+            
+            <div id="tx-list">
+                <!-- Items injected by JS -->
+            </div>
+            
+            <div id="empty-state" class="empty-state">
+                <i data-lucide="wallet" style="width: 48px; height: 48px; margin-bottom: 10px;"></i>
+                <p>No expenses this month.</p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- FAB -->
+    <button class="fab" id="fab-btn" onclick="app.openAdd()">
+        <i data-lucide="plus" width="28"></i>
+    </button>
+
+    <!-- Nav -->
+    <nav class="nav">
+        <button class="nav-item active"><i data-lucide="layout-dashboard"></i>Home</button>
+        <button class="nav-item" onclick="app.showAnalytics()"><i data-lucide="pie-chart"></i>Stats</button>
+        <div style="width: 48px;"></div>
+        <button class="nav-item" onclick="app.openBudgetSettings()"><i data-lucide="sliders"></i>Budget</button>
+    </nav>
+
+    <!-- MODAL: ADD EXPENSE -->
+    <div id="modal-add" class="modal">
+        <div class="modal-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="margin:0;">Add Expense</h2>
+                <button onclick="app.closeModal('modal-add')" class="btn-icon"><i data-lucide="x"></i></button>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.9rem;">e.g., "Spent 500 on lunch" or use voice command</p>
+            <input type="text" id="input-amount" class="input-field" placeholder="Amount (PKR)..." style="margin-bottom: 12px;">
+            <input type="text" id="input-desc" class="input-field" placeholder="Description (e.g. Petrol)...">
+            <button class="btn-primary" onclick="app.addExpense()">Save Transaction</button>
+        </div>
+    </div>
+
+    <!-- MODAL: BUDGET SETTINGS -->
+    <div id="modal-budget" class="modal">
+        <div class="modal-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="margin:0;">Set Monthly Budget</h2>
+                <button onclick="app.closeModal('modal-budget')" class="btn-icon"><i data-lucide="x"></i></button>
+            </div>
+            <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 20px;">How much do you plan to spend this month?</p>
+            <input type="number" id="input-budget" class="input-field" placeholder="e.g. 50000">
+            <button class="btn-primary" onclick="app.saveBudget()">Set Limit</button>
+        </div>
+    </div>
+
+    <script>
+        // --- LOGIC CORE ---
+
+        const DB_NAME = 'LuminaDB_v2';
+        const STORE = 'transactions';
+        const KEY_BUDGET = 'lumina_monthly_budget';
+        const KEY_THEME = 'lumina_theme';
+
+        const Utils = {
+            formatPKR: (num) => {
+                return new Intl.NumberFormat('en-PK', {
+                    style: 'currency',
+                    currency: 'PKR',
+                    maximumFractionDigits: 0
+                }).format(num).replace('PKR', 'Rs.');
+            },
+            getCurrentMonthKey: () => new Date().toISOString().slice(0, 7), // "2023-10"
+            getDaysLeft: () => {
+                const now = new Date();
+                const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                return lastDay.getDate() - now.getDate();
+            },
+            getCategories: (text) => {
+                const t = text.toLowerCase();
+                if(t.includes('food') || t.includes('lunch') || t.includes('khana') || t.includes('dinner') || t.includes('breakfast')) return 'food';
+                if(t.includes('petrol') || t.includes('gas') || t.includes('uber') || t.includes('careem') || t.includes('bus') || t.includes('rickshaw')) return 'transport';
+                if(t.includes('shop') || t.includes('cloth') || t.includes('mall') || t.includes('store') || t.includes('market')) return 'shopping';
+                if(t.includes('bill') || t.includes('electric') || t.includes('water') || t.includes('gas bill') || t.includes('internet')) return 'bills';
+                if(t.includes('entertainment') || t.includes('movie') || t.includes('netflix') || t.includes('spotify')) return 'entertainment';
+                if(t.includes('health') || t.includes('medical') || t.includes('medicine') || t.includes('doctor')) return 'health';
+                return 'general';
+            }
+        };
+
+        class App {
+            constructor() {
+                this.db = null;
+                this.state = {
+                    budget: 0,
+                    spent: 0,
+                    transactions: [],
+                    theme: localStorage.getItem(KEY_THEME) || 'dark',
+                    speechRecognition: null,
+                    isListening: false,
+                    lastAlert: 0
+                };
+            }
+
+            async init() {
+                this.applyTheme(this.state.theme);
+                await this.connectDB();
+                await this.loadData();
+                
+                // Setup Three.js visualization
+                this.init3DVisualization();
+                
+                // Setup neural network animation
+                this.initNeuralNetwork();
+                
+                // Setup voice control
+                this.initVoiceControl();
+                
+                // Initial AI insight
+                this.updateAIInsight();
+                
+                gsap.to('#loader', { opacity: 0, duration: 0.5, onComplete: () => document.getElementById('loader').style.display = 'none' });
+                gsap.from('.budget-card', { y: 30, opacity: 0, duration: 0.8, ease: "power3.out" });
+                setTimeout(() => document.getElementById('fab-btn').classList.add('visible'), 500);
+
+                // Set month label
+                const now = new Date();
+                document.getElementById('month-label').innerText = now.toLocaleString('default', { month: 'long', year: 'numeric' });
+
+                lucide.createIcons();
+            }
+
+            applyTheme(theme) {
+                document.documentElement.setAttribute('data-theme', theme);
+                const icon = document.getElementById('theme-icon').outerHTML;
+                document.getElementById('theme-icon').outerHTML = theme === 'dark' 
+                    ? '<i data-lucide="sun" id="theme-icon"></i>' 
+                    : '<i data-lucide="moon" id="theme-icon"></i>';
+                this.state.theme = theme;
+                localStorage.setItem(KEY_THEME, theme);
+                lucide.createIcons();
+            }
+
+            toggleTheme() {
+                this.applyTheme(this.state.theme === 'dark' ? 'light' : 'dark');
+            }
+
+            async connectDB() {
+                return new Promise((resolve) => {
+                    const req = indexedDB.open(DB_NAME, 1);
+                    req.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains(STORE)) {
+                            db.createObjectStore(STORE, { keyPath: 'id' });
+                        }
+                    };
+                    req.onsuccess = (e) => {
+                        this.db = e.target.result;
+                        resolve();
+                    };
+                });
+            }
+
+            async loadData() {
+                // Load Budget
+                const savedBudget = localStorage.getItem(KEY_BUDGET);
+                this.state.budget = savedBudget ? parseFloat(savedBudget) : 0;
+
+                // Load Transactions
+                const currentMonth = Utils.getCurrentMonthKey();
+                const txs = await this.getAllTransactions();
+                
+                // Filter for current month
+                this.state.transactions = txs.filter(t => t.date.startsWith(currentMonth));
+                
+                // Calculate Spent
+                this.state.spent = this.state.transactions.reduce((sum, t) => sum + t.amount, 0);
+
+                this.renderUI();
+            }
+
+            async getAllTransactions() {
+                return new Promise((resolve) => {
+                    const tx = this.db.transaction(STORE, 'readonly');
+                    const req = tx.objectStore(STORE).getAll();
+                    req.onsuccess = () => resolve(req.result);
+                });
+            }
+
+            async addTransaction(tx) {
+                return new Promise((resolve) => {
+                    const tr = this.db.transaction(STORE, 'readwrite');
+                    tr.objectStore(STORE).add(tx);
+                    tr.oncomplete = () => resolve();
+                });
+            }
+
+            renderUI() {
+                // 1. Update Texts
+                const remaining = this.state.budget - this.state.spent;
+                
+                document.getElementById('limit-display').innerText = Utils.formatPKR(this.state.budget);
+                document.getElementById('spent-display').innerText = Utils.formatPKR(this.state.spent);
+                
+                const elRem = document.getElementById('remaining-display');
+                elRem.innerText = Utils.formatPKR(remaining);
+                elRem.className = `budget-amount ${remaining < 0 ? 'text-red' : ''}`;
+
+                // 2. Update Progress Bar
+                const percent = this.state.budget > 0 ? (this.state.spent / this.state.budget) * 100 : 0;
+                const bar = document.getElementById('budget-bar');
+                bar.style.width = Math.min(percent, 100) + '%';
+                
+                if (percent > 100) {
+                    bar.style.backgroundColor = 'var(--danger)';
+                    bar.style.boxShadow = '0 0 10px rgba(239, 68, 68, 0.4)';
+                } else if (percent > 75) {
+                    bar.style.backgroundColor = 'var(--warning)';
+                    bar.style.boxShadow = '0 0 10px rgba(245, 158, 11, 0.4)';
+                } else {
+                    bar.style.backgroundColor = 'var(--success)';
+                    bar.style.boxShadow = '0 0 10px rgba(16, 185, 129, 0.4)';
+                }
+
+                // 3. Daily Safe Spend
+                const daysLeft = Math.max(1, Utils.getDaysLeft());
+                const dailySafe = Math.floor(remaining / daysLeft);
+                const dailyEl = document.getElementById('daily-safe-spend');
+                
+                if (remaining < 0) {
+                    dailyEl.innerHTML = `<i data-lucide="alert-circle" width="16" style="color:var(--danger)"></i> You are over budget!`;
+                } else {
+                    dailyEl.innerHTML = `<i data-lucide="target" width="16"></i> Safe to spend today: <strong>${Utils.formatPKR(dailySafe)}</strong>`;
+                }
+
+                // 4. List Render
+                const list = document.getElementById('tx-list');
+                list.innerHTML = '';
+                if (this.state.transactions.length === 0) {
+                    document.getElementById('empty-state').style.display = 'block';
+                } else {
+                    document.getElementById('empty-state').style.display = 'none';
+                    // Sort desc
+                    const sorted = [...this.state.transactions].sort((a,b) => new Date(b.date) - new Date(a.date));
+                    sorted.forEach((t, i) => {
+                        const div = document.createElement('div');
+                        div.className = 'card tx-item';
+                        div.innerHTML = `
+                            <div class="tx-icon">
+                                <i data-lucide="${this.getIcon(t.category)}" style="width:24px;height:24px;"></i>
+                            </div>
+                            <div class="tx-info">
+                                <h4>${t.desc}</h4>
+                                <p>${new Date(t.date).toLocaleDateString('en-PK', {
+                                    day: 'numeric',
+                                    month: 'short',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                })}</p>
+                            </div>
+                            <div class="tx-amount text-red">-${Utils.formatPKR(t.amount)}</div>
+                        `;
+                        list.appendChild(div);
+                    });
+                    lucide.createIcons();
+                }
+
+                // Update AI insight
+                this.updateAIInsight();
+            }
+
+            getIcon(cat) {
+                const icons = {
+                    food: 'utensils',
+                    transport: 'car',
+                    shopping: 'shopping-bag',
+                    bills: 'zap',
+                    entertainment: 'film',
+                    health: 'heart-pulse',
+                    general: 'help-circle'
+                };
+                return icons[cat] || 'help-circle';
+            }
+
+            getCategoryColor(category) {
+                const colors = {
+                    food: 0x10b981,
+                    transport: 0x3b82f6,
+                    shopping: 0xef4444,
+                    bills: 0xf59e0b,
+                    entertainment: 0x8b5cf6,
+                    health: 0xec4899,
+                    general: 0x6366f1
+                };
+                return colors[category] || 0x6366f1;
+            }
+
+            // --- Advanced Features ---
+
+            init3DVisualization() {
+                const container = document.getElementById('3d-visualization');
+                if (!container) return;
+                
+                // Clear container first
+                container.innerHTML = '';
+                
+                // Setup Three.js scene
+                const scene = new THREE.Scene();
+                const camera = new THREE.PerspectiveCamera(75, container.offsetWidth / 300, 0.1, 1000);
+                const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+                renderer.setSize(container.offsetWidth, 300);
+                renderer.setPixelRatio(window.devicePixelRatio);
+                container.appendChild(renderer.domElement);
+                
+                // Create spending bars
+                const categories = {};
+                this.state.transactions.forEach(tx => {
+                    categories[tx.category] = (categories[tx.category] || 0) + tx.amount;
+                });
+                
+                const categoryKeys = Object.keys(categories);
+                if (categoryKeys.length === 0) return;
+                
+                const total = Object.values(categories).reduce((a, b) => a + b, 0);
+                
+                // Create base platform
+                const platform = new THREE.Mesh(
+                    new THREE.BoxGeometry(10, 0.2, 10),
+                    new THREE.MeshPhongMaterial({ 
+                        color: 0x2d3748,
+                        transparent: true,
+                        opacity: 0.7
+                    })
+                );
+                platform.position.y = -2;
+                scene.add(platform);
+                
+                // Create category bars
+                categoryKeys.forEach((category, i) => {
+                    const amount = categories[category];
+                    const height = (amount / total) * 4;
+                    const width = 0.8;
+                    const depth = 0.8;
+                    
+                    const bar = new THREE.Mesh(
+                        new THREE.BoxGeometry(width, height, depth),
+                        new THREE.MeshPhongMaterial({ 
+                            color: this.getCategoryColor(category),
+                            transparent: true,
+                            opacity: 0.8,
+                            emissive: this.getCategoryColor(category),
+                            emissiveIntensity: 0.2
+                        })
+                    );
+                    
+                    const spacing = 1.5;
+                    const startX = -(categoryKeys.length * spacing) / 2 + spacing/2;
+                    bar.position.x = startX + i * spacing;
+                    bar.position.y = height/2 - 2;
+                    
+                    // Add subtle animation
+                    gsap.to(bar.scale, {
+                        y: 1.1,
+                        duration: 1,
+                        repeat: -1,
+                        yoyo: true,
+                        ease: 'sine.inOut'
+                    });
+                    
+                    scene.add(bar);
+                    
+                    // Add floating label
+                    const label = document.createElement('div');
+                    label.className = 'category-label';
+                    label.style.left = `${50 + ((i - (categoryKeys.length-1)/2) * (100/categoryKeys.length))}%`;
+                    label.innerHTML = `
+                        <div style="color: ${this.getCategoryColor(category).toString(16)};">
+                            ${Utils.formatPKR(amount)}
+                        </div>
+                        ${category.charAt(0).toUpperCase() + category.slice(1)}
+                    `;
+                    container.appendChild(label);
+                });
+                
+                // Lighting
+                const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+                scene.add(ambientLight);
+                
+                const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+                directionalLight.position.set(1, 1, 1);
+                scene.add(directionalLight);
+                
+                // Point lights for glow effect
+                const pointLight1 = new THREE.PointLight(0x8b5cf6, 1, 20);
+                pointLight1.position.set(-3, 2, 3);
+                scene.add(pointLight1);
+                
+                const pointLight2 = new THREE.PointLight(0x3b82f6, 1, 20);
+                pointLight2.position.set(3, 2, -3);
+                scene.add(pointLight2);
+                
+                camera.position.z = 8;
+                camera.position.y = 2;
+                
+                // Animation loop
+                const animate = () => {
+                    requestAnimationFrame(animate);
+                    scene.rotation.y += 0.002;
+                    renderer.render(scene, camera);
+                };
+                
+                animate();
+                
+                // Handle resize
+                window.addEventListener('resize', () => {
+                    camera.aspect = container.offsetWidth / 300;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(container.offsetWidth, 300);
+                });
+            }
+
+            initNeuralNetwork() {
+                const container = document.getElementById('neural-network');
+                if (!container) return;
+                
+                container.innerHTML = '';
+                
+                // Create neurons
+                const layers = [5, 8, 5];
+                let previousLayer = [];
+                
+                layers.forEach((neurons, layerIndex) => {
+                    const layer = [];
+                    
+                    for (let i = 0; i < neurons; i++) {
+                        const neuron = document.createElement('div');
+                        neuron.className = 'neuron';
+                        
+                        // Position neurons
+                        const left = (layerIndex / (layers.length - 1)) * 100;
+                        const top = ((i + 1) / (neurons + 1)) * 100;
+                        
+                        neuron.style.left = `${left}%`;
+                        neuron.style.top = `${top}%`;
+                        
+                        container.appendChild(neuron);
+                        layer.push(neuron);
+                        
+                        // Create connections to previous layer
+                        if (layerIndex > 0) {
+                            previousLayer.forEach(prevNeuron => {
+                                const rect1 = prevNeuron.getBoundingClientRect();
+                                const rect2 = neuron.getBoundingClientRect();
+                                const containerRect = container.getBoundingClientRect();
+                                
+                                const x1 = rect1.left - containerRect.left + rect1.width/2;
+                                const y1 = rect1.top - containerRect.top + rect1.height/2;
+                                const x2 = rect2.left - containerRect.left + rect2.width/2;
+                                const y2 = rect2.top - containerRect.top + rect2.height/2;
+                                
+                                const length = Math.sqrt(Math.pow(x2-x1, 2) + Math.pow(y2-y1, 2));
+                                const angle = Math.atan2(y2-y1, x2-x1) * 180 / Math.PI;
+                                
+                                const connection = document.createElement('div');
+                                connection.className = 'connection';
+                                connection.style.width = `${length}px`;
+                                connection.style.left = `${x1}px`;
+                                connection.style.top = `${y1}px`;
+                                connection.style.transform = `rotate(${angle}deg)`;
+                                connection.style.transformOrigin = '0 0';
+                                
+                                container.appendChild(connection);
+                            });
+                        }
+                    }
+                    
+                    previousLayer = layer;
+                });
+                
+                // Animate neural activity
+                setInterval(() => {
+                    const neurons = container.querySelectorAll('.neuron');
+                    const randomNeuron = neurons[Math.floor(Math.random() * neurons.length)];
+                    randomNeuron.style.backgroundColor = '#10b981';
+                    randomNeuron.style.boxShadow = '0 0 10px #10b981';
+                    
+                    setTimeout(() => {
+                        randomNeuron.style.backgroundColor = '#8b5cf6';
+                        randomNeuron.style.boxShadow = '0 0 10px rgba(139, 92, 246, 0.5)';
+                    }, 300);
+                }, 500);
+            }
+
+            initVoiceControl() {
+                if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                    this.state.speechRecognition = new SpeechRecognition();
+                    this.state.speechRecognition.continuous = false;
+                    this.state.speechRecognition.lang = 'en-PK';
+                    
+                    this.state.speechRecognition.onresult = (event) => {
+                        const transcript = event.results[0][0].transcript.toLowerCase().trim();
+                        this.processVoiceCommand(transcript);
+                    };
+                    
+                    this.state.speechRecognition.onend = () => {
+                        this.state.isListening = false;
+                        document.getElementById('voice-btn').classList.remove('listening');
+                    };
+                }
+            }
+
+            toggleVoiceInput() {
+                if (!this.state.speechRecognition) {
+                    this.showVoiceFeedback('🎤 Voice commands not supported in your browser');
+                    return;
+                }
+                
+                const voiceBtn = document.getElementById('voice-btn');
+                
+                if (this.state.isListening) {
+                    this.state.speechRecognition.stop();
+                } else {
+                    this.state.speechRecognition.start();
+                    this.state.isListening = true;
+                    voiceBtn.classList.add('listening');
+                    this.showVoiceFeedback('🎤 Listening... Speak now');
+                }
+            }
+
+            processVoiceCommand(command) {
+                console.log('Voice command:', command);
+                
+                // Pattern matching for expenses
+                const amountMatch = command.match(/(\d+)(?:\s+rupees?|rs\.?|pkr)?(?:\s+on\s+|\s+for\s+|\s+)(.+)/i);
+                const budgetMatch = command.match(/set\s+budget\s+to\s+(\d+)/i);
+                const showMatch = command.match(/show\s+(stats|analytics|budget|transactions)/i);
+                
+                if (amountMatch) {
+                    const amount = parseFloat(amountMatch[1]);
+                    const desc = amountMatch[2] || 'Voice expense';
+                    
+                    this.addTransaction({
+                        id: Date.now().toString(),
+                        amount: amount,
+                        desc: desc,
+                        category: Utils.getCategories(desc),
+                        date: new Date().toISOString()
+                    });
+                    
+                    this.state.transactions.unshift({
+                        id: Date.now().toString(),
+                        amount: amount,
+                        desc: desc,
+                        category: Utils.getCategories(desc),
+                        date: new Date().toISOString()
+                    });
+                    
+                    this.state.spent += amount;
+                    this.renderUI();
+                    
+                    this.showVoiceFeedback(`✅ Added ${Utils.formatPKR(amount)} for ${desc}`);
+                } 
+                else if (budgetMatch) {
+                    const budget = parseFloat(budgetMatch[1]);
+                    this.state.budget = budget;
+                    localStorage.setItem(KEY_BUDGET, budget);
+                    this.renderUI();
+                    this.showVoiceFeedback(`🎯 Budget set to ${Utils.formatPKR(budget)}`);
+                }
+                else if (showMatch) {
+                    const view = showMatch[1];
+                    if (view.includes('stats') || view.includes('analytics')) {
+                        this.showAnalytics();
+                    } else if (view.includes('budget')) {
+                        this.openBudgetSettings();
+                    }
+                    this.showVoiceFeedback(`📊 Showing ${view}`);
+                }
+                else if (command.includes('clear') || command.includes('reset')) {
+                    this.showVoiceFeedback('🔄 Resetting budget...');
+                    this.state.budget = 0;
+                    localStorage.removeItem(KEY_BUDGET);
+                    this.renderUI();
+                }
+                else if (command.includes('help') || command.includes('commands')) {
+                    this.showVoiceFeedback('💡 Voice Commands:\n• "Add 500 for lunch"\n• "Set budget to 20000"\n• "Show stats"\n• "Clear budget"');
+                }
+                else {
+                    this.showVoiceFeedback('❓ Command not recognized. Say "help" for commands');
+                }
+            }
+
+            showVoiceFeedback(message) {
+                const feedback = document.createElement('div');
+                feedback.className = 'voice-feedback';
+                feedback.innerHTML = `
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <i data-lucide="mic" style="color: #3b82f6;"></i>
+                        <span>${message}</span>
+                    </div>
+                `;
+                document.body.appendChild(feedback);
+                lucide.createIcons();
+                
+                setTimeout(() => {
+                    if (feedback.parentNode) {
+                        feedback.style.animation = 'fadeFeedback 0.5s forwards';
+                        setTimeout(() => {
+                            feedback.parentNode.removeChild(feedback);
+                        }, 500);
+                    }
+                }, 3000);
+            }
+
+            updateAIInsight() {
+                const insightEl = document.getElementById('ai-insight-text');
+                if (!insightEl) return;
+                
+                // Get monthly spending patterns
+                const monthlyData = {};
+                this.state.transactions.forEach(tx => {
+                    const month = tx.date.slice(0, 7);
+                    monthlyData[month] = (monthlyData[month] || 0) + tx.amount;
+                });
+                
+                const months = Object.keys(monthlyData).sort();
+                const currentMonth = Utils.getCurrentMonthKey();
+                const currentSpending = monthlyData[currentMonth] || 0;
+                
+                // AI insights based on spending patterns
+                if (currentSpending === 0) {
+                    insightEl.innerHTML = "✨ No expenses recorded this month. Great start to your financial journey!";
+                    return;
+                }
+                
+                if (months.length < 2) {
+                    // First month insights
+                    const avgDaily = currentSpending / (new Date().getDate());
+                    insightEl.innerHTML = `💡 You're spending about ${Utils.formatPKR(Math.round(avgDaily))} per day. Keep tracking to build better habits!`;
+                    return;
+                }
+                
+                // Compare with previous month
+                const lastMonth = months[months.length - 2];
+                const lastMonthSpending = monthlyData[lastMonth] || 0;
+                const spendingChange = ((currentSpending - lastMonthSpending) / lastMonthSpending) * 100;
+                
+                if (spendingChange > 20) {
+                    insightEl.innerHTML = `⚠️ Your spending increased by ${Math.round(spendingChange)}% compared to last month. Check your largest expenses!`;
+                } else if (spendingChange < -10) {
+                    insightEl.innerHTML = `✅ Great! You reduced spending by ${Math.abs(Math.round(spendingChange))}% this month. Keep it up!`;
+                } else {
+                    // Category analysis
+                    const categories = {};
+                    this.state.transactions.forEach(tx => {
+                        categories[tx.category] = (categories[tx.category] || 0) + tx.amount;
+                    });
+                    
+                    let maxCategory = 'general';
+                    let maxAmount = 0;
+                    for (const [cat, amount] of Object.entries(categories)) {
+                        if (amount > maxAmount) {
+                            maxAmount = amount;
+                            maxCategory = cat;
+                        }
+                    }
+                    
+                    const percentage = Math.round((maxAmount / currentSpending) * 100);
+                    insightEl.innerHTML = `🎯 ${maxCategory.charAt(0).toUpperCase() + maxCategory.slice(1)} is your biggest expense category (${percentage}% of spending). Consider optimizing here!`;
+                }
+            }
+
+            predictSpending() {
+                // Simple ML prediction based on historical data
+                const monthlyData = {};
+                for (const tx of this.state.transactions) {
+                    const month = tx.date.slice(0, 7);
+                    monthlyData[month] = (monthlyData[month] || 0) + tx.amount;
+                }
+                
+                const months = Object.keys(monthlyData).sort();
+                if (months.length < 3) return null;
+                
+                // Simple linear regression prediction
+                const recentMonths = months.slice(-3);
+                const values = recentMonths.map(m => monthlyData[m]);
+                const avgGrowth = (values[2] - values[0]) / 2;
+                
+                return {
+                    predicted: Math.round(values[2] + avgGrowth),
+                    confidence: Math.min(95, 80 + recentMonths.length * 5)
+                };
+            }
+
+            triggerHaptic(type = 'light') {
+                if (window.navigator.vibrate) {
+                    switch (type) {
+                        case 'light': window.navigator.vibrate(20); break;
+                        case 'medium': window.navigator.vibrate([30, 20, 30]); break;
+                        case 'success': window.navigator.vibrate([10, 20, 30]); break;
+                        case 'error': window.navigator.vibrate([50, 30, 50]); break;
+                    }
+                }
+            }
+
+            async showAnalytics() {
+                const prediction = this.predictSpending();
+                
+                let message = `📊 Budget Analytics\n\n`;
+                
+                if (prediction) {
+                    message += `🔮 Next month prediction:\n${Utils.formatPKR(prediction.predicted)} (${prediction.confidence}% confidence)\n\n`;
+                }
+                
+                // Category analysis
+                const categories = {};
+                this.state.transactions.forEach(tx => {
+                    categories[tx.category] = (categories[tx.category] || 0) + tx.amount;
+                });
+                
+                if (Object.keys(categories).length > 0) {
+                    message += `📊 Top Categories:\n`;
+                    Object.entries(categories)
+                        .sort((a, b) => b[1] - a[1])
+                        .slice(0, 3)
+                        .forEach(([cat, amount], i) => {
+                            const percentage = Math.round((amount / this.state.spent) * 100);
+                            message += `${i + 1}. ${cat.charAt(0).toUpperCase() + cat.slice(1)}: ${Utils.formatPKR(amount)} (${percentage}%)\n`;
+                        });
+                    
+                    message += `\n💰 Total Spent: ${Utils.formatPKR(this.state.spent)}`;
+                } else {
+                    message += `ℹ️ No transaction data available for analytics.`;
+                }
+                
+                alert(message);
+                this.triggerHaptic('success');
+            }
+
+            // --- Interactions ---
+
+            openAdd() {
+                document.getElementById('modal-add').classList.add('open');
+                setTimeout(() => document.getElementById('input-amount').focus(), 100);
+                this.triggerHaptic('light');
+            }
+            
+            openBudgetSettings() {
+                document.getElementById('input-budget').value = this.state.budget || '';
+                document.getElementById('modal-budget').classList.add('open');
+                this.triggerHaptic('light');
+            }
+
+            closeModal(id) {
+                document.getElementById(id).classList.remove('open');
+            }
+
+            async saveBudget() {
+                const val = parseFloat(document.getElementById('input-budget').value);
+                if (val > 0) {
+                    this.state.budget = val;
+                    localStorage.setItem(KEY_BUDGET, val);
+                    this.renderUI();
+                    this.closeModal('modal-budget');
+                    this.triggerHaptic('success');
+                    this.showVoiceFeedback(`🎯 Budget set to ${Utils.formatPKR(val)}`);
+                } else {
+                    alert("Please enter a valid budget amount");
+                    this.triggerHaptic('error');
+                }
+            }
+
+            async addExpense() {
+                const amtVal = document.getElementById('input-amount').value;
+                const descVal = document.getElementById('input-desc').value;
+                
+                // Simple parsing: "500 on food" -> extracts 500
+                let amount = parseFloat(amtVal.replace(/[^0-9.]/g, ''));
+                let desc = descVal;
+
+                // Smart parse fallback
+                if (!amount && descVal) {
+                    const match = descVal.match(/(\d+(\.\d{1,2})?)/);
+                    if (match) amount = parseFloat(match[0]);
+                }
+
+                if (!amount || amount <= 0) {
+                    alert("Please enter a valid amount");
+                    this.triggerHaptic('error');
+                    return;
+                }
+
+                if (!desc) {
+                    desc = 'General Expense';
+                }
+
+                const tx = {
+                    id: Date.now().toString(),
+                    amount: amount,
+                    desc: desc,
+                    category: Utils.getCategories(desc),
+                    date: new Date().toISOString()
+                };
+
+                await this.addTransaction(tx);
+                
+                // Update State
+                this.state.transactions.unshift(tx);
+                this.state.spent += amount;
+                this.renderUI();
+                this.init3DVisualization();
+                
+                this.closeModal('modal-add');
+                
+                // Clear inputs
+                document.getElementById('input-amount').value = '';
+                document.getElementById('input-desc').value = '';
+                
+                this.triggerHaptic('success');
+                this.showVoiceFeedback(`✅ Added ${Utils.formatPKR(amount)} for ${desc}`);
+                
+                // Show Warning Logic
+                const remaining = this.state.budget - this.state.spent;
+                const percent = this.state.budget > 0 ? (this.state.spent / this.state.budget) * 100 : 0;
+                
+                if (remaining < 0 && percent > this.state.lastAlert + 25) {
+                    this.showBudgetAlert(percent);
+                    this.state.lastAlert = percent;
+                } else if (percent > 75 && percent > this.state.lastAlert + 25) {
+                    this.showBudgetAlert(percent);
+                    this.state.lastAlert = percent;
+                }
+            }
+            
+            showBudgetAlert(percentage) {
+                const message = percentage > 100 
+                    ? `🚨 You've exceeded your budget by ${Math.round(percentage - 100)}%!`
+                    : `⚠️ You've used ${Math.round(percentage)}% of your budget!`;
+                
+                if (Notification.permission === 'granted') {
+                    new Notification('Budget Alert', {
+                        body: message,
+                        icon: 'https://cdn-icons-png.flaticon.com/512/3001/3001336.png'
+                    });
+                }
+                
+                alert(message);
+                this.triggerHaptic('error');
+            }
+        }
+
+        // Init
+        const app = new App();
+        document.addEventListener('DOMContentLoaded', () => app.init());
+
+        // Request notification permission
+        if ('Notification' in window) {
+            Notification.requestPermission();
+        }
+
+    </script>
+</body>
+</html>

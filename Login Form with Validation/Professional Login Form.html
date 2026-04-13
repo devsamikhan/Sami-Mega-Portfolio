@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Login Form</title>
+    <style>
+        :root {
+            --color-primary: #2563eb;
+            --color-primary-hover: #1d4ed8;
+            --color-primary-active: #1e40af;
+            --color-error: #dc2626;
+            --color-error-bg: rgba(220, 38, 38, 0.08);
+            --color-success: #059669;
+            --color-success-bg: rgba(5, 150, 105, 0.08);
+            --color-text: #1f2937;
+            --color-text-light: #6b7280;
+            --color-border: #e5e7eb;
+            --color-border-error: #fee2e2;
+            --color-bg: #ffffff;
+            --color-bg-light: #f9fafb;
+            --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.1);
+            --transition: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 420px;
+            background: var(--color-bg);
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            padding: 48px 40px;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .login-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--color-text);
+            margin-bottom: 8px;
+        }
+
+        .login-header p {
+            font-size: 14px;
+            color: var(--color-text-light);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--color-text);
+            margin-bottom: 8px;
+            transition: color var(--transition);
+        }
+
+        .form-group.has-error label {
+            color: var(--color-error);
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 14px;
+            border: 2px solid var(--color-border);
+            border-radius: 8px;
+            background: var(--color-bg);
+            color: var(--color-text);
+            transition: border-color var(--transition), box-shadow var(--transition), background-color var(--transition);
+            font-family: inherit;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: var(--focus-ring);
+        }
+
+        .form-control::placeholder {
+            color: var(--color-text-light);
+        }
+
+        .form-control:not(:placeholder-shown):valid {
+            border-color: var(--color-success);
+        }
+
+        .form-group.has-error .form-control {
+            border-color: var(--color-error);
+            background-color: var(--color-error-bg);
+        }
+
+        .form-group.has-error .form-control:focus {
+            box-shadow: var(--focus-ring);
+            border-color: var(--color-error);
+        }
+
+        .input-icon {
+            position: absolute;
+            right: 16px;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity var(--transition);
+        }
+
+        .form-group.has-error .input-icon-error {
+            opacity: 1;
+            color: var(--color-error);
+        }
+
+        .form-group:not(.has-error) .input-icon-success {
+            opacity: 1;
+            color: var(--color-success);
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 16px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+            color: var(--color-text-light);
+            transition: color var(--transition);
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .password-toggle:hover {
+            color: var(--color-primary);
+        }
+
+        .error-message {
+            display: none;
+            font-size: 13px;
+            color: var(--color-error);
+            margin-top: 6px;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-5px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .form-group.has-error .error-message {
+            display: block;
+        }
+
+        .login-button {
+            width: 100%;
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            background: var(--color-primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color var(--transition), transform 150ms ease-out, box-shadow var(--transition);
+            margin-top: 24px;
+        }
+
+        .login-button:hover {
+            background-color: var(--color-primary-hover);
+            box-shadow: 0 8px 16px rgba(37, 99, 235, 0.3);
+        }
+
+        .login-button:active {
+            background-color: var(--color-primary-active);
+            transform: scale(0.98);
+        }
+
+        .login-button:focus {
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        .login-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .success-message {
+            display: none;
+            background-color: var(--color-success-bg);
+            border: 2px solid var(--color-success);
+            color: var(--color-success);
+            padding: 14px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 20px;
+            animation: slideDown 0.3s ease-out;
+            text-align: center;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        .form-footer {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 14px;
+            color: var(--color-text-light);
+        }
+
+        .form-footer a {
+            color: var(--color-primary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color var(--transition);
+        }
+
+        .form-footer a:hover {
+            color: var(--color-primary-hover);
+            text-decoration: underline;
+        }
+
+        @media (max-width: 480px) {
+            .login-container {
+                padding: 36px 24px;
+            }
+
+            .login-header h1 {
+                font-size: 24px;
+            }
+
+            .form-control {
+                padding: 14px 16px;
+                font-size: 16px;
+            }
+
+            .input-icon,
+            .password-toggle {
+                right: 12px;
+            }
+
+            .login-button {
+                padding: 14px 20px;
+                font-size: 15px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-header">
+            <h1>Welcome Back</h1>
+            <p>Sign in to your account to continue</p>
+        </div>
+
+        <div class="success-message" id="successMessage" role="alert">
+            ✓ Login successful! Redirecting...
+        </div>
+
+        <form id="loginForm" novalidate>
+            <!-- Email/Username Field -->
+            <div class="form-group" id="emailGroup">
+                <label for="email">Email or Username</label>
+                <div class="input-wrapper">
+                    <input
+                        type="text"
+                        id="email"
+                        name="email"
+                        class="form-control"
+                        placeholder="Enter your email or username"
+                        autocomplete="username"
+                        spellcheck="false"
+                    />
+                    <span class="input-icon input-icon-success" aria-hidden="true">✓</span>
+                    <span class="input-icon input-icon-error" aria-hidden="true">✕</span>
+                </div>
+                <div class="error-message" id="emailError" role="alert"></div>
+            </div>
+
+            <!-- Password Field -->
+            <div class="form-group" id="passwordGroup">
+                <label for="password">Password</label>
+                <div class="input-wrapper">
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="form-control"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                    />
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        id="passwordToggle"
+                        aria-label="Toggle password visibility"
+                        tabindex="0"
+                    >
+                        👁
+                    </button>
+                </div>
+                <div class="error-message" id="passwordError" role="alert"></div>
+            </div>
+
+            <!-- Login Button -->
+            <button type="submit" class="login-button" id="loginButton">
+                Sign In
+            </button>
+        </form>
+
+        <div class="form-footer">
+            <p>Don't have an account? <a href="#signup">Create one</a></p>
+            <p><a href="#forgot">Forgot your password?</a></p>
+        </div>
+    </div>
+
+    <script>
+        // Form validation module
+        const LoginForm = (() => {
+            const form = document.getElementById('loginForm');
+            const emailInput = document.getElementById('email');
+            const passwordInput = document.getElementById('password');
+            const emailGroup = document.getElementById('emailGroup');
+            const passwordGroup = document.getElementById('passwordGroup');
+            const emailError = document.getElementById('emailError');
+            const passwordError = document.getElementById('passwordError');
+            const loginButton = document.getElementById('loginButton');
+            const passwordToggle = document.getElementById('passwordToggle');
+            const successMessage = document.getElementById('successMessage');
+
+            // Validation rules
+            const rules = {
+                email: {
+                    isEmpty: (value) => value.trim() === '',
+                    errorMessage: 'Email or username is required'
+                },
+                password: {
+                    isEmpty: (value) => value === '',
+                    isTooShort: (value) => value.length < 8,
+                    errorMessage: (value) => {
+                        if (value === '') return 'Password is required';
+                        if (value.length < 8) return 'Password must be at least 8 characters long';
+                        return '';
+                    }
+                }
+            };
+
+            // Validate email field
+            const validateEmail = (showError = true) => {
+                const value = emailInput.value;
+                const isValid = !rules.email.isEmpty(value);
+
+                if (showError) {
+                    if (!isValid) {
+                        setFieldError(emailGroup, emailError, rules.email.errorMessage);
+                    } else {
+                        clearFieldError(emailGroup, emailError);
+                    }
+                }
+
+                return isValid;
+            };
+
+            // Validate password field
+            const validatePassword = (showError = true) => {
+                const value = passwordInput.value;
+                const errorMsg = rules.password.errorMessage(value);
+                const isValid = !errorMsg;
+
+                if (showError) {
+                    if (!isValid) {
+                        setFieldError(passwordGroup, passwordError, errorMsg);
+                    } else {
+                        clearFieldError(passwordGroup, passwordError);
+                    }
+                }
+
+                return isValid;
+            };
+
+            // Set field error state
+            const setFieldError = (group, errorElement, message) => {
+                group.classList.add('has-error');
+                errorElement.textContent = message;
+                errorElement.setAttribute('aria-live', 'polite');
+            };
+
+            // Clear field error state
+            const clearFieldError = (group, errorElement) => {
+                group.classList.remove('has-error');
+                errorElement.textContent = '';
+            };
+
+            // Toggle password visibility
+            const setupPasswordToggle = () => {
+                passwordToggle.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const isPassword = passwordInput.type === 'password';
+                    passwordInput.type = isPassword ? 'text' : 'password';
+                    passwordToggle.textContent = isPassword ? '👁‍🗨' : '👁';
+                    passwordToggle.setAttribute('aria-label', 
+                        isPassword ? 'Hide password' : 'Show password'
+                    );
+                    // Keep focus on input
+                    passwordInput.focus();
+                });
+            };
+
+            // Setup real-time validation
+            const setupRealtimeValidation = () => {
+                emailInput.addEventListener('blur', () => {
+                    validateEmail(true);
+                });
+
+                emailInput.addEventListener('input', () => {
+                    if (emailGroup.classList.contains('has-error')) {
+                        validateEmail(true);
+                    }
+                });
+
+                passwordInput.addEventListener('blur', () => {
+                    validatePassword(true);
+                });
+
+                passwordInput.addEventListener('input', () => {
+                    if (passwordGroup.classList.contains('has-error')) {
+                        validatePassword(true);
+                    }
+                });
+            };
+
+            // Handle form submission
+            const setupFormSubmission = () => {
+                form.addEventListener('submit', (e) => {
+                    e.preventDefault();
+
+                    // Validate all fields
+                    const isEmailValid = validateEmail(true);
+                    const isPasswordValid = validatePassword(true);
+
+                    if (isEmailValid && isPasswordValid) {
+                        showSuccessMessage();
+                        resetForm();
+                    }
+                });
+            };
+
+            // Show success message
+            const showSuccessMessage = () => {
+                successMessage.classList.add('show');
+                loginButton.disabled = true;
+
+                // Simulate redirect after 2 seconds
+                setTimeout(() => {
+                    successMessage.classList.remove('show');
+                    loginButton.disabled = false;
+                    alert('In a real application, you would be logged in now!');
+                }, 2000);
+            };
+
+            // Reset form
+            const resetForm = () => {
+                form.reset();
+                emailGroup.classList.remove('has-error');
+                passwordGroup.classList.remove('has-error');
+                emailError.textContent = '';
+                passwordError.textContent = '';
+                passwordInput.type = 'password';
+                passwordToggle.textContent = '👁';
+            };
+
+            // Initialize form
+            const init = () => {
+                setupPasswordToggle();
+                setupRealtimeValidation();
+                setupFormSubmission();
+
+                // Optional: Set focus to email field on load
+                emailInput.focus();
+            };
+
+            return {
+                init
+            };
+        })();
+
+        // Initialize when DOM is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            LoginForm.init();
+        });
+    </script>
+</body>
+</html>

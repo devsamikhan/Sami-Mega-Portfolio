@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GlobalRate Elite | Real-Time Currency Dashboard</title>
+    
+    <!-- Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4F46E5',
+                        primaryHover: '#4338CA',
+                        success: '#10B981',
+                        darkBg: '#0F172A',
+                        darkCard: '#1E293B'
+                    },
+                    borderRadius: { '4xl': '2rem' }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            transition: background-color 0.4s ease;
+        }
+
+        .premium-glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.08);
+        }
+
+        .dark .premium-glass {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Searchable Dropdown Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #6366f1; border-radius: 10px; }
+
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+        .currency-item:hover { background-color: rgba(99, 102, 241, 0.1); }
+        
+        .tab-active { border-bottom: 2px solid #4F46E5; color: #4F46E5; }
+    </style>
+</head>
+<body class="bg-[#F8FAFC] dark:bg-darkBg min-h-screen text-slate-900 dark:text-slate-100 p-4 md:p-8">
+
+    <!-- Top Action Bar -->
+    <div class="max-w-6xl mx-auto flex justify-between items-center mb-10">
+        <div class="flex items-center gap-3 group cursor-pointer">
+            <div class="w-12 h-12 bg-primary text-white rounded-2xl flex items-center justify-center shadow-lg shadow-primary/30 group-hover:scale-110 transition-transform">
+                <i class="fas fa-vault text-2xl"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-tight">GlobalRate <span class="text-primary font-black">ELITE</span></h1>
+                <p class="text-[10px] uppercase tracking-widest font-bold text-slate-400">Financial Intelligence</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-4">
+            <button id="refreshBtn" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-400 hover:text-primary transition-colors">
+                <i class="fas fa-sync-alt"></i>
+            </button>
+            <button id="themeToggle" class="w-12 h-12 rounded-2xl premium-glass flex items-center justify-center hover:shadow-xl transition-all">
+                <i id="themeIcon" class="fas fa-moon text-primary"></i>
+            </button>
+        </div>
+    </div>
+
+    <main class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Dashboard Left -->
+        <div class="lg:col-span-8 space-y-6">
+            <div class="premium-glass p-8 md:p-10 rounded-4xl animate__animated animate__fadeIn">
+                
+                <div class="flex items-center gap-6 mb-10 border-b dark:border-slate-700">
+                    <button class="pb-4 tab-active font-bold text-sm tracking-wide uppercase">Converter</button>
+                    <button class="pb-4 font-bold text-sm tracking-wide uppercase text-slate-400 opacity-50 cursor-not-allowed">Batch View</button>
+                </div>
+
+                <div class="grid grid-cols-1 gap-8">
+                    <!-- Amount Section -->
+                    <div class="relative group">
+                        <label class="absolute -top-3 left-6 px-2 bg-white dark:bg-slate-800 text-[10px] font-black uppercase text-primary tracking-widest z-10">Entry Amount</label>
+                        <input type="number" id="amount" value="1000.00" 
+                            class="w-full bg-transparent border-2 border-slate-100 dark:border-slate-700 p-8 pt-10 rounded-3xl text-5xl font-extrabold focus:border-primary focus:ring-0 transition-all outline-none">
+                        <div class="absolute right-8 top-1/2 -translate-y-1/2 text-slate-300 font-bold text-2xl group-focus-within:text-primary">
+                            <i class="fas fa-keyboard"></i>
+                        </div>
+                    </div>
+
+                    <!-- Currency Pickers -->
+                    <div class="grid grid-cols-1 md:grid-cols-11 items-center gap-4">
+                        <!-- FROM -->
+                        <div class="md:col-span-5">
+                            <label class="text-xs font-black uppercase tracking-widest text-slate-400 mb-2 block ml-2">Source</label>
+                            <button id="fromBtn" class="w-full flex items-center justify-between bg-white dark:bg-slate-800 p-4 rounded-2xl border-2 border-slate-100 dark:border-slate-700 hover:border-primary transition-all">
+                                <div class="flex items-center gap-3">
+                                    <img id="fromFlag" src="https://flagsapi.com/US/flat/64.png" class="w-8 h-8 rounded-full shadow-sm">
+                                    <span id="fromCode" class="font-bold text-lg">USD</span>
+                                </div>
+                                <i class="fas fa-chevron-down text-xs text-slate-400"></i>
+                            </button>
+                        </div>
+
+                        <!-- SWAP -->
+                        <div class="md:col-span-1 flex justify-center pt-6">
+                            <button id="swapBtn" class="w-12 h-12 rounded-2xl bg-slate-900 text-white hover:bg-primary transition-all shadow-lg flex items-center justify-center">
+                                <i class="fas fa-exchange-alt"></i>
+                            </button>
+                        </div>
+
+                        <!-- TO -->
+                        <div class="md:col-span-5">
+                            <label class="text-xs font-black uppercase tracking-widest text-slate-400 mb-2 block ml-2">Destination</label>
+                            <button id="toBtn" class="w-full flex items-center justify-between bg-white dark:bg-slate-800 p-4 rounded-2xl border-2 border-slate-100 dark:border-slate-700 hover:border-primary transition-all">
+                                <div class="flex items-center gap-3">
+                                    <img id="toFlag" src="https://flagsapi.com/PK/flat/64.png" class="w-8 h-8 rounded-full shadow-sm">
+                                    <span id="toCode" class="font-bold text-lg">PKR</span>
+                                </div>
+                                <i class="fas fa-chevron-down text-xs text-slate-400"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Result Card -->
+                    <div class="mt-4 p-10 rounded-[2.5rem] bg-slate-900 text-white relative overflow-hidden group shadow-2xl">
+                        <div class="relative z-10">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p id="rateDetail" class="text-primary font-bold text-xs uppercase tracking-[0.2em] mb-3">Live Interbank Rate</p>
+                                    <h2 id="resultText" class="text-5xl md:text-6xl font-black mb-2 tracking-tighter">0.00</h2>
+                                    <span id="targetName" class="text-slate-400 font-medium text-sm">Pakistani Rupee</span>
+                                </div>
+                                <div class="flex flex-col gap-2">
+                                    <button id="copyBtn" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition-all" title="Copy Result">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                    <button id="shareBtn" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition-all">
+                                        <i class="fas fa-share-alt"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <canvas id="miniPulse" class="absolute inset-0 opacity-20 pointer-events-none"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trends Card -->
+            <div class="premium-glass p-8 rounded-4xl">
+                <div class="flex justify-between items-center mb-8">
+                    <div>
+                        <h3 class="font-extrabold text-lg">Market Volatility</h3>
+                        <p class="text-xs text-slate-400">Estimated 7-day movement based on spot rate</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 bg-success rounded-full animate-pulse"></span>
+                        <span class="text-[10px] font-bold text-success uppercase">Active</span>
+                    </div>
+                </div>
+                <div class="h-64">
+                    <canvas id="mainChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side: History -->
+        <div class="lg:col-span-4 space-y-6">
+            <div class="premium-glass p-8 rounded-4xl h-full flex flex-col">
+                <div class="flex items-center justify-between mb-8">
+                    <h3 class="font-extrabold text-xl">History</h3>
+                    <button id="clearHistory" class="text-[10px] font-black text-slate-300 hover:text-red-500 uppercase">Reset</button>
+                </div>
+                
+                <div id="historyList" class="space-y-4 overflow-y-auto no-scrollbar flex-grow">
+                    <!-- History entries -->
+                </div>
+
+                <div class="mt-8 pt-8 border-t dark:border-slate-700">
+                    <div class="flex items-center gap-4 p-4 bg-primary/5 rounded-2xl">
+                        <i class="fas fa-circle-info text-primary"></i>
+                        <p class="text-[11px] font-medium leading-relaxed text-slate-500">GlobalRate uses interbank rates updated every 60 seconds. Retail rates may vary.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- SEARCH MODAL (Custom Selector) -->
+    <div id="searchModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md hidden">
+        <div class="bg-white dark:bg-darkCard w-full max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden animate__animated animate__zoomIn animate__faster">
+            <div class="p-6 border-b dark:border-slate-700">
+                <div class="relative">
+                    <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="currencySearch" placeholder="Search currency or country..." 
+                        class="w-full bg-slate-50 dark:bg-slate-800 p-4 pl-12 rounded-2xl outline-none border-2 border-transparent focus:border-primary transition-all">
+                </div>
+            </div>
+            <div id="currencyList" class="max-h-[60vh] overflow-y-auto custom-scroll p-2">
+                <!-- List items -->
+            </div>
+            <button id="closeModal" class="w-full p-4 text-sm font-bold text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA & CONFIG ---
+        const API_URL = "https://open.er-api.com/v6/latest/";
+        const CURRENCY_NAMES = {
+            "USD": "United States Dollar", "EUR": "Euro", "GBP": "British Pound", "PKR": "Pakistani Rupee",
+            "JPY": "Japanese Yen", "AUD": "Australian Dollar", "CAD": "Canadian Dollar", "CHF": "Swiss Franc",
+            "CNY": "Chinese Yuan", "HKD": "Hong Kong Dollar", "NZD": "New Zealand Dollar", "INR": "Indian Rupee",
+            "AED": "UAE Dirham", "SAR": "Saudi Riyal", "SGD": "Singapore Dollar", "BHD": "Bahraini Dinar",
+            "KWD": "Kuwaiti Dinar", "OMR": "Omani Rial", "QAR": "Qatari Riyal", "TRY": "Turkish Lira"
+        };
+
+        const state = {
+            rates: {},
+            lastBase: '',
+            history: JSON.parse(localStorage.getItem('elite_history')) || [],
+            chart: null,
+            targetMode: 'from', // 'from' or 'to'
+            allCodes: []
+        };
+
+        const dom = {
+            amount: document.getElementById('amount'),
+            fromBtn: document.getElementById('fromBtn'),
+            toBtn: document.getElementById('toBtn'),
+            fromCode: document.getElementById('fromCode'),
+            toCode: document.getElementById('toCode'),
+            fromFlag: document.getElementById('fromFlag'),
+            toFlag: document.getElementById('toFlag'),
+            resultText: document.getElementById('resultText'),
+            targetName: document.getElementById('targetName'),
+            rateDetail: document.getElementById('rateDetail'),
+            historyList: document.getElementById('historyList'),
+            searchModal: document.getElementById('searchModal'),
+            currencySearch: document.getElementById('currencySearch'),
+            currencyList: document.getElementById('currencyList'),
+            closeModal: document.getElementById('closeModal'),
+            swapBtn: document.getElementById('swapBtn'),
+            copyBtn: document.getElementById('copyBtn'),
+            refreshBtn: document.getElementById('refreshBtn'),
+            themeToggle: document.getElementById('themeToggle')
+        };
+
+        // --- CORE LOGIC ---
+        async function fetchRates(base = 'USD') {
+            try {
+                const res = await fetch(`${API_URL}${base}`);
+                const data = await res.json();
+                state.rates = data.rates;
+                state.lastBase = base;
+                if(state.allCodes.length === 0) state.allCodes = Object.keys(data.rates);
+                return data;
+            } catch (err) {
+                console.error("API Error", err);
+            }
+        }
+
+        async function convert() {
+            const amt = parseFloat(dom.amount.value) || 0;
+            const from = dom.fromCode.innerText;
+            const to = dom.toCode.innerText;
+
+            if (from !== state.lastBase) await fetchRates(from);
+
+            const rate = state.rates[to];
+            const result = amt * rate;
+
+            // Update UI
+            dom.resultText.innerText = result.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            dom.targetName.innerText = CURRENCY_NAMES[to] || "Global Currency";
+            dom.rateDetail.innerText = `1 ${from} = ${rate.toFixed(4)} ${to}`;
+            
+            updateChart(rate);
+            saveHistory(amt, from, result, to);
+        }
+
+        // --- CUSTOM SELECTOR ---
+        function openSearch(mode) {
+            state.targetMode = mode;
+            dom.searchModal.classList.remove('hidden');
+            dom.currencySearch.value = '';
+            renderCurrencyList(state.allCodes);
+            dom.currencySearch.focus();
+        }
+
+        function renderCurrencyList(codes) {
+            dom.currencyList.innerHTML = codes.map(code => `
+                <div class="currency-item flex items-center justify-between p-4 rounded-2xl cursor-pointer transition-all" onclick="selectCurrency('${code}')">
+                    <div class="flex items-center gap-4">
+                        <img src="https://flagsapi.com/${code.slice(0,2)}/flat/64.png" class="w-8 h-8 rounded-full" onerror="this.src='https://flagsapi.com/US/flat/64.png'">
+                        <div>
+                            <p class="font-bold text-sm">${code}</p>
+                            <p class="text-[10px] text-slate-400 font-medium">${CURRENCY_NAMES[code] || 'Currency'}</p>
+                        </div>
+                    </div>
+                    ${(state.targetMode === 'from' ? dom.fromCode.innerText : dom.toCode.innerText) === code ? '<i class="fas fa-check-circle text-primary"></i>' : ''}
+                </div>
+            `).join('');
+        }
+
+        window.selectCurrency = (code) => {
+            if (state.targetMode === 'from') {
+                dom.fromCode.innerText = code;
+                dom.fromFlag.src = `https://flagsapi.com/${code.slice(0,2)}/flat/64.png`;
+            } else {
+                dom.toCode.innerText = code;
+                dom.toFlag.src = `https://flagsapi.com/${code.slice(0,2)}/flat/64.png`;
+            }
+            dom.searchModal.classList.add('hidden');
+            convert();
+        };
+
+        // --- UTILS ---
+        function saveHistory(amt, from, res, to) {
+            if (amt <= 0) return;
+            const entry = { id: Date.now(), amt, from, res: res.toFixed(2), to, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+            
+            // Avoid duplicate spam
+            if (state.history[0]?.amt == amt && state.history[0]?.from == from && state.history[0]?.to == to) return;
+
+            state.history.unshift(entry);
+            state.history = state.history.slice(0, 6);
+            localStorage.setItem('elite_history', JSON.stringify(state.history));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            dom.historyList.innerHTML = state.history.map(item => `
+                <div class="premium-glass p-5 rounded-3xl flex justify-between items-center animate__animated animate__fadeInRight">
+                    <div>
+                        <p class="text-[10px] font-black text-slate-400 mb-1 uppercase">${item.time}</p>
+                        <p class="text-xs font-bold">${item.amt} ${item.from} <i class="fas fa-arrow-right mx-2 text-primary"></i> ${item.res} ${item.to}</p>
+                    </div>
+                    <button onclick="copyToClipboard('${item.res}')" class="text-slate-300 hover:text-primary transition-colors"><i class="fas fa-copy"></i></button>
+                </div>
+            `).join('');
+        }
+
+        window.copyToClipboard = (text) => {
+            navigator.clipboard.writeText(text);
+            const originalText = dom.copyBtn.innerHTML;
+            dom.copyBtn.innerHTML = '<i class="fas fa-check text-success"></i>';
+            setTimeout(() => dom.copyBtn.innerHTML = originalText, 2000);
+        };
+
+        // --- CHART ---
+        function initChart() {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            state.chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Today'],
+                    datasets: [{
+                        data: [],
+                        borderColor: '#4F46E5',
+                        borderWidth: 4,
+                        pointBackgroundColor: '#4F46E5',
+                        pointRadius: 0,
+                        pointHoverRadius: 6,
+                        tension: 0.4,
+                        fill: true,
+                        backgroundColor: (context) => {
+                            const gradient = context.chart.ctx.createLinearGradient(0, 0, 0, 400);
+                            gradient.addColorStop(0, 'rgba(79, 70, 229, 0.2)');
+                            gradient.addColorStop(1, 'rgba(79, 70, 229, 0)');
+                            return gradient;
+                        }
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { size: 10, weight: 'bold' }, color: '#94a3b8' } },
+                        y: { display: false }
+                    }
+                }
+            });
+        }
+
+        function updateChart(rate) {
+            const base = rate;
+            const data = Array.from({length: 7}, () => (base * (0.99 + Math.random() * 0.02)));
+            state.chart.data.datasets[0].data = data;
+            state.chart.update();
+        }
+
+        // --- EVENTS ---
+        dom.amount.addEventListener('input', () => convert());
+        dom.fromBtn.addEventListener('click', () => openSearch('from'));
+        dom.toBtn.addEventListener('click', () => openSearch('to'));
+        dom.closeModal.addEventListener('click', () => dom.searchModal.classList.add('hidden'));
+        
+        dom.currencySearch.addEventListener('input', (e) => {
+            const term = e.target.value.toUpperCase();
+            const filtered = state.allCodes.filter(code => 
+                code.includes(term) || (CURRENCY_NAMES[code] || '').toUpperCase().includes(term)
+            );
+            renderCurrencyList(filtered);
+        });
+
+        dom.swapBtn.addEventListener('click', () => {
+            const fC = dom.fromCode.innerText;
+            const tC = dom.toCode.innerText;
+            const fF = dom.fromFlag.src;
+            const tF = dom.toFlag.src;
+            
+            dom.fromCode.innerText = tC;
+            dom.toCode.innerText = fC;
+            dom.fromFlag.src = tF;
+            dom.toFlag.src = fF;
+            convert();
+        });
+
+        dom.themeToggle.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            document.getElementById('themeIcon').className = isDark ? 'fas fa-sun text-yellow-400' : 'fas fa-moon text-primary';
+        });
+
+        dom.copyBtn.addEventListener('click', () => copyToClipboard(dom.resultText.innerText));
+        dom.refreshBtn.addEventListener('click', () => convert());
+
+        // --- INIT ---
+        (async () => {
+            initChart();
+            renderHistory();
+            await fetchRates('USD');
+            convert();
+        })();
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  PATIENT
+  DOCTOR
+  ADMIN
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String
+  role          Role      @default(PATIENT)
+  firstName     String
+  lastName      String
+  phone         String?   @unique
+  dateOfBirth   DateTime?
+  gender        String?
+  address       String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  doctorProfile Doctor?
+  appointments  Appointment[]
+  prescriptions Prescription[]
+  labReports    LabReport[]
+  bills         Bill[]
+  sentMessages  Message[] @relation("SentMessages")
+  receivedMessages Message[] @relation("ReceivedMessages")
+  blogPosts     Post[]
+  feedbacks     Feedback[]
+  headOfDepartments Department[] @relation("HeadOfDepartment")
+}
+
+model Doctor {
+  id               String       @id @default(uuid())
+  userId           String       @unique
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialty        String
+  qualification    String?
+  experienceYears  Int?
+  consultationFee  Decimal?     @db.Decimal(10, 2)
+  availableDays    Json?
+  availableTimeSlots Json?
+  bio              String?
+  profileImage     String?
+  createdAt        DateTime     @default(now())
+
+  departments      Department[]
+  appointments     Appointment[]
+  prescriptions    Prescription[]
+  labReports       LabReport[]
+  feedbacks        Feedback[]
+}
+
+model Department {
+  id                String       @id @default(uuid())
+  name              String       @unique
+  description       String?
+  headOfDepartmentId String?
+  headOfDepartment  User?        @relation("HeadOfDepartment", fields: [headOfDepartmentId], references: [id])
+  createdAt         DateTime     @default(now())
+
+  doctors          Doctor[]
+  appointments     Appointment[]
+}
+
+model Appointment {
+  id               String       @id @default(uuid())
+  patientId        String
+  doctorId         String
+  departmentId     String
+  appointmentDate  DateTime
+  appointmentTime  String
+  status           AppointmentStatus @default(PENDING)
+  reason           String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  patient          User         @relation(fields: [patientId], references: [id])
+  doctor           Doctor       @relation(fields: [doctorId], references: [id])
+  department       Department   @relation(fields: [departmentId], references: [id])
+  prescription     Prescription?
+  bill             Bill?
+
+  @@unique([doctorId, appointmentDate, appointmentTime])
+}
+
+model Prescription {
+  id               String       @id @default(uuid())
+  appointmentId    String?      @unique
+  doctorId         String
+  patientId        String
+  fileUrl          String
+  issuedDate       DateTime     @default(now())
+
+  appointment      Appointment? @relation(fields: [appointmentId], references: [id])
+  doctor           Doctor       @relation(fields: [doctorId], references: [id])
+  patient          User         @relation(fields: [patientId], references: [id])
+}
+
+model LabReport {
+  id               String       @id @default(uuid())
+  patientId        String
+  doctorId         String
+  fileUrl          String
+  reportDate       DateTime     @default(now())
+
+  patient          User         @relation(fields: [patientId], references: [id])
+  doctor           Doctor       @relation(fields: [doctorId], references: [id])
+}
+
+model Bill {
+  id               String       @id @default(uuid())
+  patientId        String
+  appointmentId    String       @unique
+  amount           Decimal      @db.Decimal(10, 2)
+  status           PaymentStatus @default(PENDING)
+  paymentDate      DateTime?
+  transactionId    String?      @unique
+
+  patient          User         @relation(fields: [patientId], references: [id])
+  appointment      Appointment  @relation(fields: [appointmentId], references: [id])
+}
+
+model Message {
+  id               String       @id @default(uuid())
+  senderId         String
+  receiverId       String
+  subject          String?
+  content          String
+  isRead           Boolean      @default(false)
+  createdAt        DateTime     @default(now())
+
+  sender           User         @relation("SentMessages", fields: [senderId], references: [id])
+  receiver         User         @relation("ReceivedMessages", fields: [receiverId], references: [id])
+}
+
+model Post {
+  id               String       @id @default(uuid())
+  type             String       // BLOG, NEWS, EVENT
+  title            String
+  content          String
+  authorId         String
+  imageUrl         String?
+  publishedAt      DateTime     @default(now())
+
+  author           User         @relation(fields: [authorId], references: [id])
+}
+
+model Feedback {
+  id               String       @id @default(uuid())
+  patientId        String
+  doctorId         String
+  rating           Int
+  comment          String?
+  createdAt        DateTime     @default(now())
+
+  patient          User         @relation(fields: [patientId], references: [id])
+  doctor           Doctor       @relation(fields: [doctorId], references: [id])
+}

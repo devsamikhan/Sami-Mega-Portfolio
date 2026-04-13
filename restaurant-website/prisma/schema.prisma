@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model MenuCategory {
+  id          String     @id @default(cuid())
+  name        String
+  description String?
+  order       Int        @default(0)
+  items       MenuItem[]
+  createdAt   DateTime   @default(now())
+}
+
+model MenuItem {
+  id          String       @id @default(cuid())
+  categoryId  String
+  category    MenuCategory @relation(fields: [categoryId], references: [id])
+  name        String
+  description String
+  price       Float
+  dietaryTags String       @default("") // comma-separated: vegan, vegetarian, gluten-free, spicy, nut-free
+  imageUrl    String?
+  available   Boolean      @default(true)
+  featured    Boolean      @default(false)
+  order       Int          @default(0)
+  createdAt   DateTime     @default(now())
+}
+
+model Reservation {
+  id             String   @id @default(cuid())
+  name           String
+  email          String
+  phone          String
+  date           String
+  time           String
+  partySize      Int
+  specialRequest String?
+  status         String   @default("pending") // pending, confirmed, cancelled
+  createdAt      DateTime @default(now())
+}
+
+model Order {
+  id        String   @id @default(cuid())
+  customerName String
+  email     String
+  phone     String
+  items     String   // JSON string of order items
+  total     Float
+  status    String   @default("pending") // pending, confirmed, preparing, ready, delivered
+  orderType String   @default("pickup") // pickup, delivery
+  address   String?
+  createdAt DateTime @default(now())
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  name      String
+  rating    Int      // 1-5
+  comment   String
+  approved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Subscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  confirmed Boolean  @default(false)
+  createdAt DateTime @default(now())
+}

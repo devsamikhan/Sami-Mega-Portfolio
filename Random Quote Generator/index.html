@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HourlyZen | Disciplined Inspiration</title>
+    
+    <!-- Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        zen: '#6366f1',
+                        zenDark: '#4f46e5'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Playfair+Display:ital,wght@0,700;1,700&display=swap');
+
+        body {
+            transition: background-color 0.5s ease, color 0.5s ease;
+        }
+
+        .quote-font {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Glassmorphism */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.05);
+        }
+
+        .dark .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Smooth Fading Animations */
+        .fade-in {
+            animation: fadeIn 1.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); filter: blur(5px); }
+            to { opacity: 1; transform: translateY(0); filter: blur(0); }
+        }
+
+        /* Progress Ring Animation */
+        .progress-ring {
+            transition: stroke-dashoffset 0.35s;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex items-center justify-center p-6">
+
+    <!-- Background Elements -->
+    <div class="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none opacity-20">
+        <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-200 blur-[120px] rounded-full dark:bg-indigo-900/30"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-blue-200 blur-[120px] rounded-full dark:bg-blue-900/30"></div>
+    </div>
+
+    <!-- Main Application Container -->
+    <main class="w-full max-w-2xl relative">
+        
+        <!-- Header & Theme Toggle -->
+        <div class="flex justify-between items-center mb-8 px-2">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-hourglass-start text-indigo-500 animate-pulse"></i>
+                <span class="text-xs font-black uppercase tracking-[0.3em] text-slate-400">Hourly Zen</span>
+            </div>
+            <button id="themeToggle" class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 shadow-sm flex items-center justify-center hover:scale-110 transition-transform">
+                <i id="themeIcon" class="fas fa-moon text-indigo-500"></i>
+            </button>
+        </div>
+
+        <!-- Quote Display Card -->
+        <div id="quoteCard" class="glass-card p-10 md:p-16 rounded-[2.5rem] relative overflow-hidden fade-in">
+            <!-- Decorative Quote Icon -->
+            <i class="fas fa-quote-left absolute top-8 left-8 text-6xl text-indigo-500/5 dark:text-indigo-400/10"></i>
+
+            <div class="relative z-10 text-center space-y-8">
+                <p id="quoteText" class="quote-font text-2xl md:text-4xl font-bold leading-tight italic">
+                    "Loading your daily inspiration..."
+                </p>
+                
+                <div class="flex flex-col items-center gap-2">
+                    <div class="w-12 h-[2px] bg-indigo-500/20 rounded-full"></div>
+                    <cite id="quoteAuthor" class="not-italic text-sm font-semibold tracking-widest uppercase text-slate-400">
+                        Please wait
+                    </cite>
+                </div>
+            </div>
+        </div>
+
+        <!-- Timer Section -->
+        <div class="mt-10 flex flex-col items-center gap-4">
+            <div class="flex items-center gap-4 px-6 py-3 rounded-full bg-white/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 shadow-sm">
+                <div class="relative w-5 h-5">
+                    <svg class="w-full h-full" viewBox="0 0 36 36">
+                        <circle class="stroke-current text-slate-200 dark:text-slate-700" stroke-width="3" fill="transparent" r="16" cx="18" cy="18"/>
+                        <circle id="timerCircle" class="progress-ring stroke-current text-indigo-500" stroke-width="3" stroke-linecap="round" fill="transparent" r="16" cx="18" cy="18" stroke-dasharray="100" stroke-dashoffset="100"/>
+                    </svg>
+                </div>
+                <span id="timerText" class="text-xs font-bold font-mono tracking-wider text-slate-500">
+                    CALCULATING...
+                </span>
+            </div>
+            <p class="text-[10px] uppercase font-black tracking-widest text-slate-400 opacity-60">
+                New quote unlocks every 60 minutes
+            </p>
+        </div>
+
+    </main>
+
+    <script>
+        /**
+         * Logic Architecture:
+         * 1. CONFIG: Constants for time and API
+         * 2. STATE: LocalStorage management
+         * 3. FETCH: Quote retrieval logic (API + Fallback)
+         * 4. TIMER: Real-time countdown engine
+         */
+
+        const CONFIG = {
+            INTERVAL_MS: 3600000, // 1 Hour
+            API_URL: 'https://quoteslate.vercel.app/api/quotes/random', // Modern reliable API
+            FALLBACK_QUOTES: [
+                { quote: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
+                { quote: "Discipline is the bridge between goals and accomplishment.", author: "Jim Rohn" },
+                { quote: "Patience is not the ability to wait, but the ability to keep a good attitude while waiting.", author: "Anonymous" },
+                { quote: "The future depends on what you do today.", author: "Mahatma Gandhi" },
+                { quote: "Quiet the mind, and the soul will speak.", author: "Ma Jaya Sati Bhagavati" }
+            ]
+        };
+
+        const DOM = {
+            quoteText: document.getElementById('quoteText'),
+            quoteAuthor: document.getElementById('quoteAuthor'),
+            timerText: document.getElementById('timerText'),
+            timerCircle: document.getElementById('timerCircle'),
+            themeToggle: document.getElementById('themeToggle'),
+            themeIcon: document.getElementById('themeIcon'),
+            quoteCard: document.getElementById('quoteCard')
+        };
+
+        // --- Core Application Logic ---
+
+        async function getNewQuote() {
+            try {
+                // Show a mini loading state
+                DOM.quoteCard.classList.remove('fade-in');
+                void DOM.quoteCard.offsetWidth; // Trigger reflow
+                
+                const response = await fetch(CONFIG.API_URL);
+                if (!response.ok) throw new Error('API limit');
+                const data = await response.json();
+                
+                const quoteObj = {
+                    text: data.quote || data.content,
+                    author: data.author || 'Unknown Source'
+                };
+                
+                saveQuoteState(quoteObj);
+                displayQuote(quoteObj);
+            } catch (error) {
+                console.warn('API Offline - Using Fallback Inspiration');
+                const randomFallback = CONFIG.FALLBACK_QUOTES[Math.floor(Math.random() * CONFIG.FALLBACK_QUOTES.length)];
+                const quoteObj = { text: randomFallback.quote, author: randomFallback.author };
+                saveQuoteState(quoteObj);
+                displayQuote(quoteObj);
+            }
+        }
+
+        function displayQuote(quoteObj) {
+            DOM.quoteText.innerText = `"${quoteObj.text}"`;
+            DOM.quoteAuthor.innerText = quoteObj.author;
+            DOM.quoteCard.classList.add('fade-in');
+        }
+
+        function saveQuoteState(quoteObj) {
+            localStorage.setItem('zen_last_quote', JSON.stringify(quoteObj));
+            localStorage.setItem('zen_last_timestamp', Date.now().toString());
+        }
+
+        function updateCountdown() {
+            const lastTimestamp = parseInt(localStorage.getItem('zen_last_timestamp') || '0');
+            const now = Date.now();
+            const elapsed = now - lastTimestamp;
+            const remaining = Math.max(0, CONFIG.INTERVAL_MS - elapsed);
+
+            if (remaining <= 0) {
+                getNewQuote();
+                return;
+            }
+
+            // Calculate Time Components
+            const minutes = Math.floor(remaining / 60000);
+            const seconds = Math.floor((remaining % 60000) / 1000);
+            
+            // Update Text
+            DOM.timerText.innerText = `NEXT QUOTE IN: ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+            // Update Progress Ring
+            const percent = (remaining / CONFIG.INTERVAL_MS) * 100;
+            const circumference = 16 * 2 * Math.PI; // r=16
+            DOM.timerCircle.style.strokeDashoffset = (percent / 100) * circumference;
+        }
+
+        // --- System Initializers ---
+
+        function init() {
+            const cachedQuote = localStorage.getItem('zen_last_quote');
+            const cachedTimestamp = localStorage.getItem('zen_last_timestamp');
+
+            if (!cachedQuote || !cachedTimestamp) {
+                getNewQuote();
+            } else {
+                displayQuote(JSON.parse(cachedQuote));
+            }
+
+            // Start the accurate heartbeat
+            setInterval(updateCountdown, 1000);
+            updateCountdown();
+        }
+
+        // --- Theme Toggle ---
+
+        DOM.themeToggle.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            DOM.themeIcon.className = isDark ? 'fas fa-sun text-yellow-400' : 'fas fa-moon text-indigo-500';
+            localStorage.setItem('zen_theme', isDark ? 'dark' : 'light');
+        });
+
+        // Load preferred theme
+        if (localStorage.getItem('zen_theme') === 'dark' || 
+            (!localStorage.getItem('zen_theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            DOM.themeIcon.className = 'fas fa-sun text-yellow-400';
+        }
+
+        // Execute
+        init();
+    </script>
+</body>
+</html>

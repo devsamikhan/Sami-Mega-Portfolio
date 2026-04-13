@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Analog + Digital Clock</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Real-time analog and digital clock with smooth animations">
+ 
+  <!-- ===== CSS: Clock Styles ===== -->
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-color: #020617;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.2);
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+      --hand-hour: #e5e7eb;
+      --hand-minute: #38bdf8;
+      --hand-second: #f97316;
+      --clock-border: #1f2937;
+      --center-dot: #e5e7eb;
+      --shadow-soft: 0 20px 40px rgba(0, 0, 0, 0.45);
+      --success: #22c55e;
+    }
+    
+    /* Global layout */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    html {
+      font-size: 16px;
+    }
+    
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #1f2937 0, #020617 55%, #000 100%);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text-main);
+      padding: 16px;
+      overflow-x: hidden;
+    }
+    
+    .app {
+      width: 100%;
+      max-width: 900px;
+      min-width: 320px;
+      padding: 24px;
+      background: linear-gradient(145deg, #020617, #020617 40%, #020617 100%);
+      border-radius: 24px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    
+    .title-block h1 {
+      font-size: 1.25rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+    
+    .title-block p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    
+    .format-toggle {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.8);
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      padding: 3px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      min-width: 120px;
+    }
+    
+    .toggle-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      color: inherit;
+      transition: all 0.2s ease;
+      font-size: inherit;
+      flex: 1;
+      text-align: center;
+    }
+    
+    .toggle-btn:hover {
+      background: rgba(56, 189, 248, 0.1);
+    }
+    
+    .toggle-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 500;
+    }
+    
+    /* Layout: analog + digital */
+    .clock-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      align-items: center;
+    }
+    
+    @media (max-width: 768px) {
+      .clock-layout {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+      
+      .app {
+        padding: 20px;
+        gap: 20px;
+      }
+    }
+    
+    @media (max-width: 480px) {
+      .app {
+        padding: 16px;
+        border-radius: 20px;
+      }
+      
+      .clock-layout {
+        gap: 20px;
+      }
+    }
+    
+    /* Analog clock */
+    .analog-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+    
+    .analog-clock {
+      position: relative;
+      width: min(280px, 70vw, 100%);
+      height: min(280px, 70vw, 100%);
+      max-width: 300px;
+      max-height: 300px;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      border: 8px solid var(--clock-border);
+      background:
+        radial-gradient(circle at 30% 30%, rgba(148, 163, 184, 0.18) 0, transparent 45%),
+        radial-gradient(circle at 70% 80%, rgba(15, 23, 42, 0.9) 0, #020617 70%);
+      box-shadow:
+        0 0 0 1px rgba(15, 23, 42, 0.9) inset,
+        0 0 20px rgba(15, 23, 42, 0.8),
+        0 12px 24px rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    @media (max-width: 480px) {
+      .analog-clock {
+        border-width: 6px;
+      }
+    }
+    
+    /* Clock Digits (replacing lines) */
+    .clock-number {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: rgba(209, 213, 219, 0.9);
+      font-size: 1.1rem;
+      font-weight: 600;
+      z-index: 2;
+      text-align: center;
+      width: 24px;
+      height: 24px;
+      line-height: 24px;
+    }
+    
+    @media (max-width: 480px) {
+      .clock-number {
+        font-size: 0.9rem;
+        width: 20px;
+        height: 20px;
+        line-height: 20px;
+      }
+    }
+    
+    .clock-center-ring {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--center-dot);
+      border: 3px solid #020617;
+      box-shadow:
+        0 0 0 4px rgba(15, 23, 42, 0.9),
+        0 2px 6px rgba(0, 0, 0, 0.9);
+      z-index: 6;
+    }
+    
+    /* Hands */
+    .hand {
+      position: absolute;
+      bottom: 50%;
+      left: 50%;
+      transform-origin: 50% 100%;
+      transform: translateX(-50%) rotate(0deg);
+      border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      transition: transform 0.05s cubic-bezier(0.4, 2.3, 0.8, 1);
+      z-index: 3;
+    }
+    
+    .hand-hour {
+      width: 6px;
+      height: 26%;
+      background: linear-gradient(to top, rgba(148, 163, 184, 0.2), var(--hand-hour));
+      z-index: 3;
+    }
+    
+    .hand-minute {
+      width: 4px;
+      height: 34%;
+      background: linear-gradient(to top, rgba(56, 189, 248, 0.15), var(--hand-minute));
+      z-index: 4;
+    }
+    
+    .hand-second {
+      width: 2px;
+      height: 40%;
+      background: var(--hand-second);
+      z-index: 5;
+    }
+    
+    .hand-second::before {
+      content: "";
+      position: absolute;
+      width: 2px;
+      height: 22%;
+      top: 100%;
+      background: var(--hand-second);
+      border-radius: 999px;
+      opacity: 0.9;
+    }
+    
+    /* Digital panel */
+    .digital-panel {
+      padding: 20px 24px;
+      border-radius: 20px;
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.18), transparent 60%),
+                  linear-gradient(145deg, rgba(15, 23, 42, 0.96), #020617);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+      min-height: 200px;
+    }
+    
+    @media (max-width: 768px) {
+      .digital-panel {
+        padding: 18px 20px;
+      }
+    }
+    
+    @media (max-width: 480px) {
+      .digital-panel {
+        padding: 16px;
+        gap: 14px;
+      }
+    }
+    
+    .digital-time {
+      font-family: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: clamp(1.8rem, 5vw, 2.5rem);
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      text-shadow:
+        0 0 8px rgba(56, 189, 248, 0.7),
+        0 0 16px rgba(15, 23, 42, 0.9);
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    
+    .digital-time .label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    
+    .digital-time .time-value {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+    
+    .digital-time .ampm {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-left: 4px;
+      opacity: 0.9;
+    }
+    
+    .date-line {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+    }
+    
+    .date-line .day-name {
+      color: var(--text-main);
+      font-weight: 500;
+      min-width: 100px;
+    }
+    
+    .meta-line {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      opacity: 0.9;
+    }
+    
+    .meta-line span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 6px rgba(34, 197, 94, 0.8);
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0.6;
+      }
+    }
+    
+    /* Accessibility */
+    @media (prefers-reduced-motion: reduce) {
+      .hand {
+        transition: none;
+      }
+      
+      .dot {
+        animation: none;
+      }
+    }
+    
+    /* Focus styles */
+    .toggle-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    
+    /* Loading state */
+    .loading {
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-label="Analog and digital clock">
+    <header class="app-header">
+      <div class="title-block">
+        <h1>System Clock</h1>
+        <p>Real‑time analog & digital display</p>
+      </div>
+      <!-- 12 / 24 hour toggle -->
+      <div class="format-toggle" aria-label="Time format toggle">
+        <button class="toggle-btn active" data-format="24" type="button" aria-pressed="true">24h</button>
+        <button class="toggle-btn" data-format="12" type="button" aria-pressed="false">12h</button>
+      </div>
+    </header>
+    <section class="clock-layout">
+      <!-- Analog clock -->
+      <div class="analog-wrapper">
+        <div class="analog-clock" role="img" aria-label="Analog clock showing current time">
+          <!-- Hands (Numbers will be generated by JS) -->
+          <div class="hand hand-hour" id="hand-hour" aria-hidden="true"></div>
+          <div class="hand hand-minute" id="hand-minute" aria-hidden="true"></div>
+          <div class="hand hand-second" id="hand-second" aria-hidden="true"></div>
+          <!-- Center pin -->
+          <div class="clock-center-ring" aria-hidden="true"></div>
+        </div>
+      </div>
+      <!-- Digital clock + date -->
+      <article class="digital-panel">
+        <div class="digital-time">
+          <span class="label">Local time</span>
+          <div class="time-value">
+            <span id="digital-time-value">00:00:00</span>
+            <span class="ampm" id="ampm-label" aria-label="AM/PM indicator"></span>
+          </div>
+        </div>
+        <div class="date-line">
+          <span class="day-name" id="day-name">Monday</span>
+          <span id="date-string">01 January 1970</span>
+        </div>
+        <div class="meta-line">
+          <span>
+            <span class="dot" aria-hidden="true"></span>
+            <span id="status-label">Real-time</span>
+          </span>
+          <span id="timezone-label">Local</span>
+        </div>
+      </article>
+    </section>
+  </main>
+  <!-- ===== JavaScript: Enhanced Clock Logic ===== -->
+  <script>
+    (function () {
+      'use strict';
+      
+      // Cache DOM references
+      const hourHand = document.getElementById("hand-hour");
+      const minuteHand = document.getElementById("hand-minute");
+      const secondHand = document.getElementById("hand-second");
+      const digitalTimeEl = document.getElementById("digital-time-value");
+      const ampmLabelEl = document.getElementById("ampm-label");
+      const dayNameEl = document.getElementById("day-name");
+      const dateStringEl = document.getElementById("date-string");
+      const timezoneLabelEl = document.getElementById("timezone-label");
+      const formatButtons = document.querySelectorAll(".toggle-btn");
+      const analogClock = document.querySelector(".analog-clock");
+      const statusLabel = document.getElementById("status-label");
+      
+      // Check for reduced motion preference
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      
+      // Utility: Debounce function to limit resize calls
+      function debounce(func, wait) {
+        let timeout;
+        return function executedFunction(...args) {
+          const later = () => {
+            clearTimeout(timeout);
+            func(...args);
+          };
+          clearTimeout(timeout);
+          timeout = setTimeout(later, wait);
+        };
+      }
+      
+      // Generate clock numbers dynamically (replacing lines)
+      function generateTicks() {
+        // Remove old numbers/ticks
+        analogClock.querySelectorAll('.clock-number').forEach(el => el.remove());
+        
+        const radius = analogClock.offsetWidth / 2 - 25; // Offset from edge
+        
+        for (let i = 1; i <= 12; i++) {
+          const number = document.createElement("div");
+          number.classList.add("clock-number");
+          number.textContent = i;
+          
+          // Calculate rotation: 12 is at top (0deg in CSS rotation terms if starting from top)
+          // But standard rotation starts at 3 o'clock (0deg) or 12 o'clock (-90deg).
+          // Using CSS transforms:
+          // 1. Rotate to the angle (i * 30 degrees)
+          // 2. Push out to the radius (translateY moves up relative to rotation)
+          // 3. Rotate back so text is upright
+          const angleDeg = i * 30;
+          
+          number.style.transform = 
+            `translate(-50%, -50%) rotate(${angleDeg}deg) translateY(-${radius}px) rotate(-${angleDeg}deg)`;
+          
+          // Insert before the hands so hands appear on top
+          analogClock.insertBefore(number, hourHand);
+        }
+      }
+      
+      // Initialize numbers with debounce on resize
+      generateTicks();
+      window.addEventListener('resize', debounce(generateTicks, 200));
+      
+      // State management
+      let is24Hour = true;
+      let animationFrameId = null;
+      let lastUpdateTime = 0;
+      
+      // Utility functions
+      function getTimeZoneLabel() {
+        try {
+          const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+          const parts = tz.split('/');
+          return parts.length > 1 ? parts[parts.length - 1] : tz;
+        } catch (e) {
+          return "Local";
+        }
+      }
+      
+      function getOrdinalSuffix(date) {
+        const day = date.getDate();
+        if (day > 3 && day < 21) return 'th';
+        switch (day % 10) {
+          case 1: return 'st';
+          case 2: return 'nd';
+          case 3: return 'rd';
+          default: return 'th';
+        }
+      }
+      
+      // Format time with leading zeros
+      function formatTimePart(number) {
+        return number.toString().padStart(2, '0');
+      }
+      
+      // Get seconds: smooth (float) or discrete (int) based on accessibility preference
+      function getSeconds(now) {
+        if (prefersReducedMotion) {
+          return now.getSeconds();
+        }
+        const milliseconds = now.getMilliseconds();
+        const seconds = now.getSeconds();
+        return seconds + milliseconds / 1000;
+      }
+      
+      // Main update function
+      function updateClock() {
+        const now = new Date();
+        const secondsVal = getSeconds(now);
+        const minutes = now.getMinutes();
+        const hours = now.getHours();
+        
+        // ----- Analog angles -----
+        const secondAngle = secondsVal * 6;
+        const minuteAngle = minutes * 6 + secondsVal * 0.1;
+        const hourAngle = (hours % 12) * 30 + minutes * 0.5 + secondsVal * 0.00833;
+        
+        // Apply smooth rotation
+        hourHand.style.transform = `translateX(-50%) rotate(${hourAngle}deg)`;
+        minuteHand.style.transform = `translateX(-50%) rotate(${minuteAngle}deg)`;
+        secondHand.style.transform = `translateX(-50%) rotate(${secondAngle}deg)`;
+        
+        // ----- Digital time -----
+        let displayHour = hours;
+        let ampm = "";
+        
+        if (!is24Hour) {
+          ampm = hours >= 12 ? "PM" : "AM";
+          displayHour = hours % 12 || 12;
+        }
+        
+        const hh = formatTimePart(displayHour);
+        const mm = formatTimePart(minutes);
+        const ss = formatTimePart(now.getSeconds());
+        
+        digitalTimeEl.textContent = `${hh}:${mm}:${ss}`;
+        ampmLabelEl.textContent = is24Hour ? "" : ampm;
+        
+        // ----- Date & day -----
+        const days = [
+          "Sunday", "Monday", "Tuesday", "Wednesday",
+          "Thursday", "Friday", "Saturday"
+        ];
+        
+        const months = [
+          "January", "February", "March", "April", "May", "June",
+          "July", "August", "September", "October", "November", "December"
+        ];
+        
+        const dayName = days[now.getDay()];
+        const monthName = months[now.getMonth()];
+        const date = now.getDate();
+        const year = now.getFullYear();
+        const ordinal = getOrdinalSuffix(now);
+        
+        dayNameEl.textContent = dayName;
+        dateStringEl.textContent = `${date}${ordinal} ${monthName} ${year}`;
+        
+        // Update status
+        const currentTime = Date.now();
+        if (currentTime - lastUpdateTime > 2000) {
+          statusLabel.textContent = "Syncing...";
+          setTimeout(() => {
+            statusLabel.textContent = "Real-time";
+          }, 500);
+        }
+        lastUpdateTime = currentTime;
+        
+        // Schedule next update
+        animationFrameId = requestAnimationFrame(updateClock);
+      }
+      
+      // Format toggle handler
+      function handleFormatToggle(event) {
+        const button = event.currentTarget;
+        const format = button.getAttribute("data-format");
+        const want24 = format === "24";
+        
+        if (want24 === is24Hour) return;
+        
+        is24Hour = want24;
+        
+        formatButtons.forEach(btn => {
+          const isActive = btn === button;
+          btn.classList.toggle("active", isActive);
+          btn.setAttribute("aria-pressed", isActive.toString());
+        });
+      }
+      
+      // Initialize
+      function init() {
+        // Set initial timezone
+        timezoneLabelEl.textContent = getTimeZoneLabel();
+        
+        // Add event listeners
+        formatButtons.forEach(btn => {
+          btn.addEventListener('click', handleFormatToggle);
+        });
+        
+        // Initialize clock
+        updateClock();
+        
+        // Handle visibility change
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            if (animationFrameId) {
+              cancelAnimationFrame(animationFrameId);
+              animationFrameId = null;
+            }
+          } else {
+            if (!animationFrameId) {
+              updateClock();
+            }
+          }
+        });
+      }
+      
+      // Start when DOM is ready
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+      
+      // Cleanup
+      window.addEventListener('beforeunload', () => {
+        if (animationFrameId) {
+          cancelAnimationFrame(animationFrameId);
+        }
+      });
+      
+    })();
+  </script>
+</body>
+</html>

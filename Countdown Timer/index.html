@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Advanced Countdown Timer</title>
+  <style>
+    :root {
+      /* Light Theme Variables */
+      --bg-color: #f3f4f6;
+      --surface-color: #ffffff;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --danger: #ef4444;
+      --ring-bg: #e5e7eb;
+      --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+      --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      /* Dark Theme Variables */
+      --bg-color: #111827;
+      --surface-color: #1f2937;
+      --text-main: #f9fafb;
+      --text-muted: #9ca3af;
+      --primary: #60a5fa;
+      --primary-hover: #3b82f6;
+      --danger: #f87171;
+      --ring-bg: #374151;
+      --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    /* Layout Container */
+    .app-container {
+      background-color: var(--surface-color);
+      padding: 2rem;
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      width: 90%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    /* Theme Toggle */
+    .theme-toggle {
+      position: absolute;
+      top: 1.5rem;
+      right: 1.5rem;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 1.5rem;
+      transition: color 0.2s;
+    }
+    .theme-toggle:hover { color: var(--text-main); }
+
+    /* SVG Ring */
+    .timer-ring-container {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      margin-bottom: 2rem;
+    }
+
+    .timer-ring {
+      transform: rotate(-90deg);
+      width: 100%;
+      height: 100%;
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: var(--ring-bg);
+      stroke-width: 8;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--primary);
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 816; /* 2 * PI * 130 */
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 0.1s linear;
+    }
+
+    .time-display {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 3.5rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+    }
+
+    .status-message {
+      position: absolute;
+      top: 70%;
+      left: 50%;
+      transform: translate(-50%, 0);
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .status-message.visible { opacity: 1; }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      width: 100%;
+      justify-content: center;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 0.75rem 1.5rem;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: white;
+      flex: 2;
+    }
+    .btn-primary:hover { background-color: var(--primary-hover); }
+
+    .btn-secondary {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      flex: 1;
+    }
+    .btn-secondary:hover { filter: brightness(0.95); }
+
+    /* Inputs */
+    .input-group {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      align-items: center;
+    }
+
+    .time-input {
+      width: 70px;
+      padding: 0.75rem;
+      text-align: center;
+      font-size: 1.5rem;
+      border: 2px solid var(--ring-bg);
+      border-radius: 12px;
+      background: var(--bg-color);
+      color: var(--text-main);
+      font-family: inherit;
+    }
+    .time-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .input-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 0.25rem;
+      display: block;
+    }
+
+    /* Presets */
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .preset-btn {
+      background: var(--bg-color);
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      padding: 0.5rem 1rem;
+    }
+    .preset-btn:hover {
+      background: var(--ring-bg);
+      color: var(--text-main);
+    }
+    
+    .add-preset-btn {
+      color: var(--primary);
+      border: 1px dashed var(--primary);
+      background: transparent;
+    }
+    .add-preset-btn:hover {
+      background: rgba(59, 130, 246, 0.1);
+    }
+
+    /* Utility */
+    .hidden { display: none !important; }
+
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle Theme">☀</button>
+    
+    <!-- Visual Ring & Display -->
+    <div class="timer-ring-container">
+      <svg class="timer-ring" viewBox="0 0 280 280">
+        <circle class="ring-bg" cx="140" cy="140" r="130"></circle>
+        <circle class="ring-progress" id="progressRing" cx="140" cy="140" r="130"></circle>
+      </svg>
+      <div class="time-display" id="timeDisplay">00:00:00</div>
+      <div class="status-message" id="statusMessage">Time is up!</div>
+    </div>
+
+    <!-- Inputs -->
+    <div class="input-group" id="inputGroup">
+      <div>
+        <input type="number" min="0" max="99" value="00" class="time-input" id="inputH" aria-label="Hours">
+        <span class="input-label">HRS</span>
+      </div>
+      <span style="font-size: 1.5rem; padding-top: 10px;">:</span>
+      <div>
+        <input type="number" min="0" max="59" value="05" class="time-input" id="inputM" aria-label="Minutes">
+        <span class="input-label">MIN</span>
+      </div>
+      <span style="font-size: 1.5rem; padding-top: 10px;">:</span>
+      <div>
+        <input type="number" min="0" max="59" value="00" class="time-input" id="inputS" aria-label="Seconds">
+        <span class="input-label">SEC</span>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <button class="btn-primary" id="startPauseBtn">Start</button>
+      <button class="btn-secondary" id="resetBtn">Reset</button>
+    </div>
+
+    <!-- Presets -->
+    <div class="presets" id="presetContainer">
+      <!-- Presets injected by JS -->
+      <button class="preset-btn add-preset-btn" id="addPresetBtn" title="Save current input as preset">+</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Advanced Countdown Timer
+     * Features: Vanilla JS, requestAnimationFrame, LocalStorage persistence, Web Audio API
+     */
+
+    // --- DOM Elements ---
+    const progressRing = document.getElementById('progressRing');
+    const timeDisplay = document.getElementById('timeDisplay');
+    const statusMessage = document.getElementById('statusMessage');
+    const startPauseBtn = document.getElementById('startPauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const themeToggle = document.getElementById('themeToggle');
+    const inputGroup = document.getElementById('inputGroup');
+    const inputs = {
+      h: document.getElementById('inputH'),
+      m: document.getElementById('inputM'),
+      s: document.getElementById('inputS')
+    };
+    const presetContainer = document.getElementById('presetContainer');
+    const addPresetBtn = document.getElementById('addPresetBtn');
+
+    // --- State Management ---
+    const STATE = {
+      totalSeconds: 300, // Default 5 mins
+      remainingSeconds: 300,
+      isRunning: false,
+      startTime: null,
+      lastKnownRemaining: 300, // For pause resume
+      rafId: null,
+      presets: [60, 300, 1500, 2700] // Default presets (1m, 5m, 25m, 45m)
+    };
+
+    // --- Constants ---
+    const RADIUS = 130;
+    const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+    
+    // Initialize Ring SVG
+    progressRing.style.strokeDasharray = `${CIRCUMFERENCE} ${CIRCUMFERENCE}`;
+    progressRing.style.strokeDashoffset = 0;
+
+    // --- Persistence Logic ---
+    function loadState() {
+      // Load Theme
+      const savedTheme = localStorage.getItem('timerTheme') || 'light';
+      document.body.setAttribute('data-theme', savedTheme);
+      updateThemeIcon(savedTheme);
+
+      // Load Presets
+      const savedPresets = localStorage.getItem('timerPresets');
+      if (savedPresets) {
+        STATE.presets = JSON.parse(savedPresets);
+      }
+      renderPresets();
+
+      // Load Active Timer State
+      const savedTimer = localStorage.getItem('activeTimer');
+      if (savedTimer) {
+        const parsed = JSON.parse(savedTimer);
+        STATE.totalSeconds = parsed.totalSeconds;
+        STATE.remainingSeconds = parsed.remainingSeconds;
+        STATE.lastKnownRemaining = parsed.remainingSeconds;
+        
+        // If timer was running, we don't auto-start on reload (browser policy often blocks audio),
+        // but we restore the visual state.
+        updateDisplay(STATE.remainingSeconds);
+        updateRing(STATE.remainingSeconds, STATE.totalSeconds);
+        inputGroup.classList.add('hidden'); // Hide inputs if a timer was set
+      } else {
+        updateDisplay(STATE.totalSeconds);
+        updateRing(STATE.totalSeconds, STATE.totalSeconds);
+      }
+    }
+
+    function saveTimerState() {
+      if (STATE.remainingSeconds === 0) {
+        localStorage.removeItem('activeTimer'); // Clear if finished
+        return;
+      }
+      localStorage.setItem('activeTimer', JSON.stringify({
+        totalSeconds: STATE.totalSeconds,
+        remainingSeconds: STATE.remainingSeconds
+      }));
+    }
+
+    function savePresets() {
+      localStorage.setItem('timerPresets', JSON.stringify(STATE.presets));
+    }
+
+    // --- UI Updates ---
+    function updateDisplay(seconds) {
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = Math.floor(seconds % 60);
+      timeDisplay.textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
+      document.title = `${pad(h)}:${pad(m)}:${pad(s)} - Timer`;
+    }
+
+    function updateRing(remaining, total) {
+      // Avoid division by zero
+      if (total <= 0) total = 1; 
+      const offset = CIRCUMFERENCE - (remaining / total) * CIRCUMFERENCE;
+      progressRing.style.strokeDashoffset = offset;
+    }
+
+    function pad(num) {
+      return num.toString().padStart(2, '0');
+    }
+
+    function updateThemeIcon(theme) {
+      themeToggle.textContent = theme === 'dark' ? '🌙' : '☀';
+    }
+
+    function renderPresets() {
+      // Remove existing preset buttons (keep the add button)
+      const buttons = presetContainer.querySelectorAll('.preset-btn:not(.add-preset-btn)');
+      buttons.forEach(btn => btn.remove());
+
+      STATE.presets.forEach(seconds => {
+        const btn = document.createElement('button');
+        btn.className = 'preset-btn';
+        
+        // Format label nicely
+        let label = '';
+        if (seconds >= 3600) label += `${Math.floor(seconds/3600)}h `;
+        if (seconds % 3600 >= 60) label += `${Math.floor((seconds%3600)/60)}m`;
+        if (label === '') label = `${seconds}s`;
+
+        btn.textContent = label;
+        btn.onclick = () => setTimer(seconds);
+        presetContainer.insertBefore(btn, addPresetBtn);
+      });
+    }
+
+    // --- Timer Engine (requestAnimationFrame) ---
+    function tick(timestamp) {
+      if (!STATE.isRunning) return;
+
+      if (!STATE.startTime) STATE.startTime = timestamp;
+      const elapsed = (timestamp - STATE.startTime) / 1000;
+      const newRemaining = Math.max(0, STATE.lastKnownRemaining - elapsed);
+
+      STATE.remainingSeconds = newRemaining;
+      updateDisplay(STATE.remainingSeconds);
+      updateRing(STATE.remainingSeconds, STATE.totalSeconds);
+
+      // Save state periodically (every second approx) to avoid thrashing localStorage
+      if (Math.floor(STATE.lastKnownRemaining) !== Math.floor(STATE.remainingSeconds)) {
+         saveTimerState();
+      }
+
+      if (STATE.remainingSeconds <= 0) {
+        finishTimer();
+      } else {
+        STATE.rafId = requestAnimationFrame(tick);
+      }
+    }
+
+    function startTimer() {
+      if (STATE.remainingSeconds <= 0) return;
+      
+      // Audio Context must be resumed on user gesture
+      initAudio();
+
+      STATE.isRunning = true;
+      STATE.startTime = null; // Will be set in first tick frame
+      STATE.lastKnownRemaining = STATE.remainingSeconds;
+      
+      startPauseBtn.textContent = 'Pause';
+      startPauseBtn.classList.replace('btn-primary', 'btn-secondary');
+      inputGroup.classList.add('hidden');
+      statusMessage.classList.remove('visible');
+      
+      STATE.rafId = requestAnimationFrame(tick);
+    }
+
+    function pauseTimer() {
+      STATE.isRunning = false;
+      cancelAnimationFrame(STATE.rafId);
+      STATE.lastKnownRemaining = STATE.remainingSeconds; // Capture exact pause time
+      startPauseBtn.textContent = 'Resume';
+      startPauseBtn.classList.replace('btn-secondary', 'btn-primary');
+      saveTimerState();
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      const h = parseInt(inputs.h.value) || 0;
+      const m = parseInt(inputs.m.value) || 0;
+      const s = parseInt(inputs.s.value) || 0;
+      
+      const total = (h * 3600) + (m * 60) + s;
+      
+      STATE.totalSeconds = total > 0 ? total : 0;
+      STATE.remainingSeconds = STATE.totalSeconds;
+      
+      updateDisplay(STATE.remainingSeconds);
+      updateRing(STATE.remainingSeconds, STATE.totalSeconds);
+      
+      startPauseBtn.textContent = 'Start';
+      inputGroup.classList.remove('hidden');
+      statusMessage.classList.remove('visible');
+      localStorage.removeItem('activeTimer');
+    }
+
+    function setTimer(seconds) {
+      pauseTimer();
+      STATE.totalSeconds = seconds;
+      STATE.remainingSeconds = seconds;
+      updateDisplay(seconds);
+      updateRing(seconds, seconds);
+      startPauseBtn.textContent = 'Start';
+      inputGroup.classList.add('hidden');
+    }
+
+    function finishTimer() {
+      pauseTimer();
+      STATE.remainingSeconds = 0;
+      updateDisplay(0);
+      updateRing(0, STATE.totalSeconds);
+      startPauseBtn.textContent = 'Start';
+      statusMessage.classList.add('visible');
+      playAlarm();
+      localStorage.removeItem('activeTimer');
+    }
+
+    // --- Audio Logic (Web Audio API) ---
+    let audioCtx;
+    
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playAlarm() {
+      if (!audioCtx) initAudio();
+      
+      const now = audioCtx.currentTime;
+      const oscillator = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+
+      oscillator.type = 'sine';
+      // Beep pattern: High, Low, High
+      oscillator.frequency.setValueAtTime(880, now);
+      oscillator.frequency.setValueAtTime(440, now + 0.2);
+      oscillator.frequency.setValueAtTime(880, now + 0.4);
+
+      gainNode.gain.setValueAtTime(0.5, now);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+
+      oscillator.start(now);
+      oscillator.stop(now + 0.8);
+    }
+
+    // --- Event Listeners ---
+
+    // Start/Pause
+    startPauseBtn.addEventListener('click', () => {
+      if (STATE.isRunning) {
+        pauseTimer();
+      } else {
+        startTimer();
+      }
+    });
+
+    // Reset
+    resetBtn.addEventListener('click', resetTimer);
+
+    // Inputs: Auto-update display when changing inputs if timer is stopped
+    Object.values(inputs).forEach(input => {
+      input.addEventListener('change', () => {
+        // Clamp values
+        if (input.value < 0) input.value = 0;
+        if (input.id !== 'inputH' && input.value > 59) input.value = 59;
+        input.value = pad(parseInt(input.value) || 0);
+        
+        if (!STATE.isRunning && statusMessage.className.indexOf('visible') === -1) {
+           resetTimer(); // Reset internal state to match new inputs
+        }
+      });
+    });
+
+    // Presets
+    addPresetBtn.addEventListener('click', () => {
+      const h = parseInt(inputs.h.value) || 0;
+      const m = parseInt(inputs.m.value) || 0;
+      const s = parseInt(inputs.s.value) || 0;
+      const total = (h * 3600) + (m * 60) + s;
+      
+      if (total > 0) {
+        STATE.presets.push(total);
+        STATE.presets.sort((a,b) => a-b);
+        savePresets();
+        renderPresets();
+      }
+    });
+
+    // Theme Toggle
+    themeToggle.addEventListener('click', () => {
+      const current = document.body.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.body.setAttribute('data-theme', next);
+      localStorage.setItem('timerTheme', next);
+      updateThemeIcon(next);
+    });
+
+    // Keyboard Shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return; // Don't trigger when typing
+
+      if (e.code === 'Space') {
+        e.preventDefault(); // Prevent scrolling
+        startPauseBtn.click();
+      } else if (e.code === 'Escape') {
+        resetBtn.click();
+      }
+    });
+
+    // --- Initialization ---
+    loadState();
+
+  </script>
+</body>
+</html>

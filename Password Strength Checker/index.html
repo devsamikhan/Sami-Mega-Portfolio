@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShieldPass | Advanced Strength Checker</title>
+    
+    <!-- Google Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #6366f1;
+            --bg-body: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --input-bg: #ffffff;
+            
+            /* Strength Colors */
+            --v-weak: #ef4444;
+            --weak: #f97316;
+            --medium: #f59e0b;
+            --strong: #10b981;
+            --v-strong: #059669;
+        }
+
+        .dark-mode {
+            --bg-body: #0f172a;
+            --bg-card: #1e293b;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --input-bg: #0f172a;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            transition: background 0.3s ease;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 450px;
+            background: var(--bg-card);
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            transition: transform 0.3s ease, background 0.3s ease;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
+
+        .theme-toggle {
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            background: var(--border);
+            color: var(--primary);
+            border: none;
+            transition: 0.3s;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 1rem 1.25rem;
+            padding-right: 3.5rem;
+            border: 2px solid var(--border);
+            border-radius: 0.75rem;
+            background: var(--input-bg);
+            color: var(--text-main);
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        }
+
+        .toggle-pass {
+            position: absolute;
+            right: 1.25rem;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: color 0.2s;
+        }
+
+        .toggle-pass:hover {
+            color: var(--primary);
+        }
+
+        /* Strength Meter Styling */
+        .strength-meter {
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            margin-bottom: 0.75rem;
+            overflow: hidden;
+        }
+
+        .strength-bar {
+            height: 100%;
+            width: 0%;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.4s ease;
+        }
+
+        .status-text {
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Checklist / Hints */
+        .checklist {
+            list-style: none;
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .check-item {
+            display: flex;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            transition: color 0.3s ease;
+        }
+
+        .check-item i {
+            margin-right: 10px;
+            font-size: 0.75rem;
+            width: 16px;
+        }
+
+        .check-item.valid {
+            color: var(--v-strong);
+        }
+
+        .check-item.valid i {
+            color: var(--v-strong);
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .container {
+                padding: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-shield-halved"></i> ShieldPass</h1>
+            <button class="theme-toggle" id="themeToggle" title="Toggle Theme">
+                <i class="fas fa-moon"></i>
+            </button>
+        </header>
+
+        <div class="input-group">
+            <input type="password" id="passwordInput" placeholder="Enter your password..." spellcheck="false">
+            <i class="fas fa-eye toggle-pass" id="togglePass"></i>
+        </div>
+
+        <div class="strength-meter">
+            <div class="strength-bar" id="strengthBar"></div>
+        </div>
+
+        <div class="status-text">
+            <span>Strength: <span id="strengthLabel">Empty</span></span>
+            <span id="entropyScore">0%</span>
+        </div>
+
+        <ul class="checklist">
+            <li class="check-item" data-rule="length"><i class="fas fa-circle"></i> At least 8 characters</li>
+            <li class="check-item" data-rule="upper"><i class="fas fa-circle"></i> One uppercase letter</li>
+            <li class="check-item" data-rule="lower"><i class="fas fa-circle"></i> One lowercase letter</li>
+            <li class="check-item" data-rule="number"><i class="fas fa-circle"></i> One number (0-9)</li>
+            <li class="check-item" data-rule="special"><i class="fas fa-circle"></i> One special character (@$!%*?)</li>
+        </ul>
+    </div>
+
+    <script>
+        /**
+         * Logic Architecture:
+         * 1. State Management (Theme/Pass Visibility)
+         * 2. Heuristic Engine (Regex Logic)
+         * 3. UI Update Pipeline
+         */
+
+        const passwordInput = document.getElementById('passwordInput');
+        const togglePass = document.getElementById('togglePass');
+        const strengthBar = document.getElementById('strengthBar');
+        const strengthLabel = document.getElementById('strengthLabel');
+        const entropyScore = document.getElementById('entropyScore');
+        const themeToggle = document.getElementById('themeToggle');
+        const checkItems = document.querySelectorAll('.check-item');
+
+        // Toggle Password Visibility
+        togglePass.addEventListener('click', () => {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            togglePass.classList.toggle('fa-eye');
+            togglePass.classList.toggle('fa-eye-slash');
+        });
+
+        // Theme Switcher
+        themeToggle.addEventListener('click', () => {
+            document.body.classList.toggle('dark-mode');
+            const icon = themeToggle.querySelector('i');
+            icon.classList.toggle('fa-moon');
+            icon.classList.toggle('fa-sun');
+        });
+
+        // Core Strength Checker Logic
+        const checkPassword = (password) => {
+            const rules = {
+                length: password.length >= 8,
+                upper: /[A-Z]/.test(password),
+                lower: /[a-z]/.test(password),
+                number: /[0-9]/.test(password),
+                special: /[^A-Za-z0-9]/.test(password)
+            };
+
+            let score = 0;
+            Object.keys(rules).forEach(rule => {
+                const element = document.querySelector(`[data-rule="${rule}"]`);
+                if (rules[rule]) {
+                    score++;
+                    element.classList.add('valid');
+                    element.querySelector('i').className = 'fas fa-check-circle';
+                } else {
+                    element.classList.remove('valid');
+                    element.querySelector('i').className = 'fas fa-circle';
+                }
+            });
+
+            updateUI(score, password.length);
+        };
+
+        const updateUI = (score, length) => {
+            let width = (score / 5) * 100;
+            let color = '';
+            let label = '';
+
+            if (length === 0) {
+                width = 0;
+                label = 'Empty';
+                color = 'transparent';
+            } else if (score <= 1) {
+                color = 'var(--v-weak)';
+                label = 'Very Weak';
+            } else if (score === 2) {
+                color = 'var(--weak)';
+                label = 'Weak';
+            } else if (score === 3) {
+                color = 'var(--medium)';
+                label = 'Medium';
+            } else if (score === 4) {
+                color = 'var(--strong)';
+                label = 'Strong';
+            } else {
+                color = 'var(--v-strong)';
+                label = 'Very Strong';
+            }
+
+            strengthBar.style.width = width + '%';
+            strengthBar.style.backgroundColor = color;
+            strengthLabel.textContent = label;
+            strengthLabel.style.color = color;
+            entropyScore.textContent = Math.round(width) + '%';
+        };
+
+        passwordInput.addEventListener('input', (e) => {
+            checkPassword(e.target.value);
+        });
+    </script>
+</body>
+</html>

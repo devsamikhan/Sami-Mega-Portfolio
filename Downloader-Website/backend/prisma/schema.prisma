@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String    @id @default(uuid())
+  email            String    @unique
+  passwordHash     String
+  role             Role      @default(USER)
+  isPremium        Boolean   @default(false)
+  isEmailVerified  Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  reviews          Review[]
+  playlists        Playlist[]
+  downloadHistory  DownloadHistory[]
+  favorites        Favorite[]
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model Media {
+  id               String    @id @default(uuid())
+  title            String
+  description      String?
+  mediaType        MediaType
+  fileUrl          String
+  thumbnailUrl     String?
+  duration         Int?
+  quality          String?
+  genre            String
+  artist           String?
+  premiumOnly      Boolean   @default(false)
+  downloadCount    Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  reviews          Review[]
+  playlists        PlaylistMedia[]
+  downloadHistory  DownloadHistory[]
+  favorites        Favorite[]
+}
+
+enum MediaType {
+  VIDEO
+  AUDIO
+}
+
+model Category {
+  id               String    @id @default(uuid())
+  name             String    @unique
+}
+
+model DownloadHistory {
+  id               String    @id @default(uuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id])
+  mediaId          String
+  media            Media     @relation(fields: [mediaId], references: [id])
+  downloadedAt     DateTime  @default(now())
+  ipAddress        String?
+}
+
+model Playlist {
+  id               String    @id @default(uuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id])
+  name             String
+  createdAt        DateTime  @default(now())
+
+  mediaItems       PlaylistMedia[]
+}
+
+model PlaylistMedia {
+  playlistId       String
+  playlist         Playlist  @relation(fields: [playlistId], references: [id])
+  mediaId          String
+  media            Media     @relation(fields: [mediaId], references: [id])
+  addedAt          DateTime  @default(now())
+
+  @@id([playlistId, mediaId])
+}
+
+model Favorite {
+  userId           String
+  user             User      @relation(fields: [userId], references: [id])
+  mediaId          String
+  media            Media     @relation(fields: [mediaId], references: [id])
+
+  @@id([userId, mediaId])
+}
+
+model Review {
+  id               String    @id @default(uuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id])
+  mediaId          String
+  media            Media     @relation(fields: [mediaId], references: [id])
+  rating           Int
+  comment          String?
+  createdAt        DateTime  @default(now())
+}

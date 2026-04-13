@@ -1,0 +1,50 @@
+Feasibility Report: Personal Portfolio Website
+Project Lead: Sami Khan
+
+Date: January 2026
+
+Technology Stack: HTML5, CSS3, Vanilla JavaScript, Lenis.js
+
+1. Executive Summary
+The goal of this project is to develop a high-performance, responsive personal portfolio to showcase frontend development skills. It features a modern dark/light mode, 3D card interactions, and smooth scrolling to impress potential employers and clients.
+
+2. Technical Feasibility
+This project is highly feasible because:
+
+Technologies: It uses core web technologies (HTML/CSS/JS) which are lightweight and run in all modern browsers.
+
+Performance: By using Vanilla JavaScript instead of heavy frameworks (like React), the site loads very fast.
+
+Libraries: It uses Lenis.js, which is a proven library for smooth scrolling that does not break native browser behavior.
+
+Accessibility: The code already includes aria-labels and semantic HTML, making it usable for everyone.
+
+3. Operational Feasibility
+This project is easy to maintain and operate:
+
+Ease of Use: The UI is clean and intuitive. Users can easily navigate between "About," "Skills," and "Projects."
+
+Theme Support: The built-in dark/light mode toggle makes the site comfortable to view in any lighting condition.
+
+Contact System: The form includes validation and success messages, making it easy for users to reach out.
+
+4. Economic Feasibility
+Development Cost: Zero. It uses open-source tools and manual coding.
+
+Hosting Cost: Very low or free. Since it is a static site (HTML/CSS/JS), it can be hosted for free on GitHub Pages, Netlify, or Vercel.
+
+Return on Investment (ROI): High. A professional portfolio significantly increases the chances of landing a job or internship in 2026.
+
+5. Schedule (Timeline) Feasibility
+The project is well-structured and can be completed/updated quickly:
+
+UI/UX Design: 2 Days
+
+Coding & Logic: 3 Days
+
+Testing & Debugging: 1 Day
+
+Total: 1 Week (Very feasible for a student project).
+
+6. Conclusion
+The project is technically sound, cost-effective, and highly beneficial for career growth. It is recommended to proceed with the final deployment.

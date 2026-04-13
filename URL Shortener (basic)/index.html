@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinkSnap | Professional URL Shortener</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            --glass-bg: rgba(255, 255, 255, 0.95);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        [data-bs-theme="dark"] {
+            --glass-bg: rgba(33, 37, 41, 0.95);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--primary-gradient);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .main-wrapper {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            padding: 2rem 0;
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: var(--glass-border);
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+        }
+
+        .hero-section {
+            padding: 3rem 2rem;
+            text-align: center;
+        }
+
+        .url-input-group {
+            position: relative;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .url-input-group input {
+            padding: 1.2rem 1.5rem;
+            border-radius: 50px;
+            padding-right: 160px; /* Space for button */
+            border: 2px solid transparent;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .url-input-group input:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+        }
+
+        .btn-shorten {
+            position: absolute;
+            right: 5px;
+            top: 5px;
+            bottom: 5px;
+            border-radius: 40px;
+            padding: 0 2rem;
+            font-weight: 600;
+            background: var(--primary-gradient);
+            border: none;
+            color: white;
+            transition: transform 0.2s;
+        }
+
+        .btn-shorten:hover {
+            transform: scale(1.02);
+            color: white;
+        }
+
+        /* Result Area */
+        .result-panel {
+            background: rgba(79, 70, 229, 0.05);
+            border-radius: 12px;
+            padding: 1.5rem;
+            display: none; /* Hidden by default */
+            animation: slideDown 0.4s ease-out;
+            border: 1px dashed #4f46e5;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .qr-box {
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+            display: inline-block;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        /* History Table */
+        .history-section {
+            background: rgba(0,0,0,0.02);
+            border-top: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .table-hover tbody tr {
+            cursor: default;
+            transition: background-color 0.2s;
+        }
+
+        .original-link-text {
+            max-width: 250px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: inline-block;
+            vertical-align: middle;
+            color: #6c757d;
+        }
+
+        .theme-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-transparent pt-3">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="#"><i class="bi bi-link-45deg"></i> LinkSnap <span class="badge bg-light text-primary small">PRO</span></a>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-lg-10">
+                    <div class="glass-card">
+                        
+                        <!-- Input Section -->
+                        <div class="hero-section">
+                            <h1 class="display-5 fw-bold mb-3 text-body-emphasis">Shorten Your Links</h1>
+                            <p class="text-muted mb-5">Professional link management with analytics and QR codes.</p>
+                            
+                            <div class="url-input-group mb-3">
+                                <input type="url" class="form-control form-control-lg" id="urlInput" placeholder="Paste long URL here (https://...)" autocomplete="off">
+                                <button class="btn btn-shorten" id="shortenBtn" type="button">
+                                    <span class="d-none d-sm-inline">Shorten Now</span>
+                                    <i class="bi bi-magic d-sm-none"></i>
+                                </button>
+                            </div>
+                            <div id="errorFeedback" class="text-danger small fw-bold" style="height: 20px;"></div>
+
+                            <!-- New Result Display -->
+                            <div id="resultContainer" class="result-panel mt-4 text-start">
+                                <div class="row align-items-center">
+                                    <div class="col-md-8">
+                                        <h6 class="text-uppercase text-muted small fw-bold mb-2">Shortened Link</h6>
+                                        <div class="input-group mb-3">
+                                            <input type="text" class="form-control font-monospace text-primary fw-bold" id="shortUrlInput" readonly>
+                                            <button class="btn btn-primary" type="button" onclick="copyToClipboard('shortUrlInput')">
+                                                <i class="bi bi-clipboard"></i> Copy
+                                            </button>
+                                            <a href="#" target="_blank" id="testLinkBtn" class="btn btn-outline-secondary">
+                                                <i class="bi bi-box-arrow-up-right"></i>
+                                            </a>
+                                        </div>
+                                        <div class="small text-muted text-truncate" id="originalUrlDisplay"></div>
+                                    </div>
+                                    <div class="col-md-4 text-center">
+                                        <div class="qr-box">
+                                            <img id="qrCodeImage" src="" alt="QR Code" width="100" height="100">
+                                        </div>
+                                        <div class="small text-muted mt-1">Scan to Open</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dashboard / History Section -->
+                        <div class="history-section p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h5 class="fw-bold mb-0"><i class="bi bi-clock-history text-primary"></i> Dashboard</h5>
+                                <div>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="clearHistory()">
+                                        <i class="bi bi-trash"></i> Clear All
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Short Link</th>
+                                            <th>Original URL</th>
+                                            <th class="text-center">Clicks</th>
+                                            <th class="text-end">Created</th>
+                                            <th class="text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="historyTableBody">
+                                        <!-- JS will populate this -->
+                                    </tbody>
+                                </table>
+                                <div id="emptyHistory" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                    No links created yet.
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Theme Toggle -->
+    <button class="btn btn-dark rounded-circle shadow-lg theme-toggle p-3" id="themeBtn" onclick="toggleTheme()">
+        <i class="bi bi-moon-stars-fill"></i>
+    </button>
+
+    <!-- Toast Notification -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="liveToast" class="toast align-items-center text-bg-primary border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body">
+                    <i class="bi bi-check-circle-fill me-2"></i> <span id="toastMessage">Action successful</span>
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // --- Core Elements ---
+        const urlInput = document.getElementById('urlInput');
+        const shortenBtn = document.getElementById('shortenBtn');
+        const errorFeedback = document.getElementById('errorFeedback');
+        const resultContainer = document.getElementById('resultContainer');
+        const shortUrlInput = document.getElementById('shortUrlInput');
+        const originalUrlDisplay = document.getElementById('originalUrlDisplay');
+        const qrCodeImage = document.getElementById('qrCodeImage');
+        const historyTableBody = document.getElementById('historyTableBody');
+        const emptyHistory = document.getElementById('emptyHistory');
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadHistory();
+            // Handle Dark Mode Preference
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                toggleTheme();
+            }
+        });
+
+        // --- Logic: Shorten URL ---
+        shortenBtn.addEventListener('click', processUrl);
+        urlInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') processUrl();
+        });
+
+        function processUrl() {
+            errorFeedback.textContent = '';
+            const longUrl = urlInput.value.trim();
+
+            // Validation
+            if (!isValidUrl(longUrl)) {
+                errorFeedback.textContent = 'Please enter a valid URL (starting with http:// or https://)';
+                urlInput.classList.add('is-invalid');
+                shakeInput();
+                return;
+            }
+            urlInput.classList.remove('is-invalid');
+
+            // Generate
+            const shortCode = generateShortCode();
+            const fullShortUrl = `${window.location.origin}${window.location.pathname}#${shortCode}`;
+
+            // Save Data (Enhanced Logic)
+            saveToStorage(shortCode, longUrl);
+
+            // UI Update
+            showResult(fullShortUrl, longUrl);
+            loadHistory();
+            
+            // UX
+            urlInput.value = '';
+            showToast('Link shortened successfully!');
+        }
+
+        // --- Enhanced Data Structure Logic ---
+        function saveToStorage(code, url) {
+            const db = JSON.parse(localStorage.getItem('shortUrls') || '{}');
+            
+            // Storing an object instead of string for Analytics
+            db[code] = {
+                url: url,
+                clicks: 0,
+                created: new Date().toISOString()
+            };
+            
+            localStorage.setItem('shortUrls', JSON.stringify(db));
+        }
+
+        function generateShortCode() {
+            return Date.now().toString(36).slice(-4) + Math.random().toString(36).substring(2, 5);
+        }
+
+        // --- UI Functions ---
+        function showResult(shortUrl, longUrl) {
+            resultContainer.style.display = 'block';
+            shortUrlInput.value = shortUrl;
+            originalUrlDisplay.textContent = longUrl;
+            document.getElementById('testLinkBtn').href = shortUrl;
+            
+            // Generate QR Code via API
+            qrCodeImage.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(shortUrl)}`;
+        }
+
+        function isValidUrl(string) {
+            try {
+                new URL(string);
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        function copyToClipboard(inputId) {
+            const input = document.getElementById(inputId);
+            input.select();
+            navigator.clipboard.writeText(input.value);
+            showToast('Copied to clipboard!');
+        }
+
+        function copyText(text) {
+            navigator.clipboard.writeText(text);
+            showToast('Link copied!');
+        }
+
+        // --- History & Analytics Logic ---
+        function loadHistory() {
+            const db = JSON.parse(localStorage.getItem('shortUrls') || '{}');
+            historyTableBody.innerHTML = '';
+            
+            // Convert to array and sort by date (newest first)
+            const entries = Object.entries(db).map(([code, data]) => {
+                // Backward compatibility for old string data
+                if (typeof data === 'string') {
+                    return { code, url: data, clicks: 0, created: new Date().toISOString() };
+                }
+                return { code, ...data };
+            }).sort((a, b) => new Date(b.created) - new Date(a.created));
+
+            if (entries.length === 0) {
+                emptyHistory.style.display = 'block';
+                return;
+            }
+            emptyHistory.style.display = 'none';
+
+            entries.forEach(item => {
+                const fullShort = `${window.location.origin}${window.location.pathname}#${item.code}`;
+                const dateStr = new Date(item.created).toLocaleDateString();
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>
+                        <a href="${fullShort}" target="_blank" class="fw-bold text-decoration-none">${window.location.hostname}/...#${item.code}</a>
+                    </td>
+                    <td>
+                        <div class="original-link-text" title="${item.url}">${item.url}</div>
+                    </td>
+                    <td class="text-center">
+                        <span class="badge bg-secondary rounded-pill">${item.clicks}</span>
+                    </td>
+                    <td class="text-end text-muted small">${dateStr}</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-light text-primary" onclick="copyText('${fullShort}')" title="Copy">
+                            <i class="bi bi-copy"></i>
+                        </button>
+                        <button class="btn btn-sm btn-light text-danger" onclick="deleteItem('${item.code}')" title="Delete">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </td>
+                `;
+                historyTableBody.appendChild(row);
+            });
+        }
+
+        function deleteItem(code) {
+            if(confirm('Delete this link permanently?')) {
+                const db = JSON.parse(localStorage.getItem('shortUrls') || '{}');
+                delete db[code];
+                localStorage.setItem('shortUrls', JSON.stringify(db));
+                loadHistory();
+                showToast('Link deleted.', 'bg-danger');
+            }
+        }
+
+        function clearHistory() {
+            if(confirm('Clear ALL history? This cannot be undone.')) {
+                localStorage.removeItem('shortUrls');
+                loadHistory();
+                showToast('History cleared.', 'bg-danger');
+            }
+        }
+
+        // --- Redirect Logic with Analytics ---
+        // Runs immediately on page load
+        (function handleRedirect() {
+            const hash = window.location.hash.substring(1);
+            if (hash) {
+                const db = JSON.parse(localStorage.getItem('shortUrls') || '{}');
+                const entry = db[hash];
+
+                if (entry) {
+                    let targetUrl = '';
+                    
+                    // Handle both old (string) and new (object) data formats
+                    if (typeof entry === 'string') {
+                        targetUrl = entry;
+                    } else {
+                        targetUrl = entry.url;
+                        // Increment Click Count
+                        entry.clicks = (entry.clicks || 0) + 1;
+                        db[hash] = entry; // Save back
+                        localStorage.setItem('shortUrls', JSON.stringify(db));
+                    }
+
+                    // Perform Redirect
+                    window.location.href = targetUrl;
+                }
+            }
+        })();
+
+        // --- Helpers ---
+        function showToast(msg, bg = 'text-bg-primary') {
+            const toastEl = document.getElementById('liveToast');
+            document.getElementById('toastMessage').innerText = msg;
+            
+            // Handle color classes
+            toastEl.className = `toast align-items-center border-0 ${bg}`;
+            if(!bg.includes('text-bg')) toastEl.classList.add('text-white'); // ensure text is white for bg-danger etc
+
+            const toast = new bootstrap.Toast(toastEl);
+            toast.show();
+        }
+
+        function shakeInput() {
+            urlInput.style.transform = "translateX(5px)";
+            setTimeout(() => urlInput.style.transform = "translateX(-5px)", 50);
+            setTimeout(() => urlInput.style.transform = "translateX(0)", 100);
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const btn = document.getElementById('themeBtn');
+            const isDark = html.getAttribute('data-bs-theme') === 'dark';
+            
+            if (isDark) {
+                html.setAttribute('data-bs-theme', 'light');
+                btn.innerHTML = '<i class="bi bi-moon-stars-fill"></i>';
+                btn.className = 'btn btn-dark rounded-circle shadow-lg theme-toggle p-3';
+            } else {
+                html.setAttribute('data-bs-theme', 'dark');
+                btn.innerHTML = '<i class="bi bi-sun-fill"></i>';
+                btn.className = 'btn btn-light rounded-circle shadow-lg theme-toggle p-3';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neutralino File Uploader</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Load Neutralino Client Library -->
+    <script src="neutralino.js"></script>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>Local File Manager</h1>
+        
+        <!-- Drop Zone -->
+        <div id="dropZone" class="drop-zone">
+            <div class="icon">📂</div>
+            <p>Drag files here or <a href="#" id="browseLink">browse</a></p>
+        </div>
+
+        <!-- Settings: Where to save? -->
+        <div class="controls">
+            <label>Save Location:</label>
+            <div class="path-display">
+                <input type="text" id="savePath" readonly value="./saved_files">
+                <button id="changeDirBtn">Change</button>
+            </div>
+        </div>
+
+        <!-- File List -->
+        <div id="fileList" class="file-list"></div>
+    </div>
+
+    <script src="main.js"></script>
+</body>
+</html>

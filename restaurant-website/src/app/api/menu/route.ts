@@ -1,0 +1,24 @@
+import { db } from "@/lib/db";
+import { NextResponse } from "next/server";
+
+export async function GET() {
+  try {
+    const categories = await db.menuCategory.findMany({
+      orderBy: { order: "asc" },
+      include: {
+        items: {
+          orderBy: { order: "asc" },
+          where: { available: true },
+        },
+      },
+    });
+
+    return NextResponse.json({ categories });
+  } catch (error) {
+    console.error("Error fetching menu:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch menu" },
+      { status: 500 }
+    );
+  }
+}

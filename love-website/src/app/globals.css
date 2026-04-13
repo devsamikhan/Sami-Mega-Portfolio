@@ -1,0 +1,1003 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-cursive: var(--font-great-vibes);
+  --font-serif: var(--font-playfair);
+  --color-rose-gold: #d4af37;
+  --color-soft-pink: #ff69b4;
+  --color-deep-rose: #8b0000;
+  --color-blush: #fce4ec;
+  --color-parchment: #fdf5e6;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: #1a0a0a;
+  --foreground: #ffffff;
+}
+
+@layer base {
+  * {
+    outline-color: rgba(212, 175, 55, 0.5);
+  }
+  body {
+    background: #1a0a0a;
+    color: #ffffff;
+    overflow-x: hidden;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #1a0a0a;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #d4af37, #8b0000);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #e5c158, #a00000);
+  }
+}
+
+/* ===== Floating Hearts Animation ===== */
+@keyframes floatHeart {
+  0% {
+    transform: translateY(100vh) translateX(0) rotate(0deg) scale(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.8;
+    transform: translateY(80vh) translateX(10px) rotate(20deg) scale(0.5);
+  }
+  50% {
+    opacity: 0.6;
+    transform: translateY(40vh) translateX(-15px) rotate(180deg) scale(0.8);
+  }
+  90% {
+    opacity: 0.3;
+    transform: translateY(5vh) translateX(10px) rotate(320deg) scale(1);
+  }
+  100% {
+    transform: translateY(-5vh) translateX(0) rotate(360deg) scale(0.5);
+    opacity: 0;
+  }
+}
+
+.floating-heart {
+  position: fixed;
+  bottom: -20px;
+  z-index: 5;
+  pointer-events: none;
+  animation: floatHeart linear infinite;
+}
+
+/* ===== Scroll Down Arrow ===== */
+@keyframes bounceDown {
+  0%, 100% {
+    transform: translateY(0) translateX(-50%);
+  }
+  50% {
+    transform: translateY(12px) translateX(-50%);
+  }
+}
+
+.scroll-arrow {
+  animation: bounceDown 2s ease-in-out infinite;
+}
+
+/* ===== Heartbeat Pulse ===== */
+@keyframes heartbeat {
+  0%, 100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.05);
+  }
+  28% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.08);
+  }
+  70% {
+    transform: scale(1);
+  }
+}
+
+.heartbeat {
+  animation: heartbeat 1.5s ease-in-out infinite;
+}
+
+/* ===== Sparkle / Glow ===== */
+@keyframes sparkle {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.3), 0 0 40px rgba(255, 105, 180, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(212, 175, 55, 0.6), 0 0 80px rgba(255, 105, 180, 0.4), 0 0 120px rgba(139, 0, 0, 0.2);
+  }
+}
+
+.sparkle-ring {
+  animation: glow 3s ease-in-out infinite;
+}
+
+/* ===== Confetti ===== */
+@keyframes confettiFall {
+  0% {
+    transform: translateY(-10vh) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(110vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+
+.confetti-piece {
+  position: fixed;
+  top: -10px;
+  z-index: 100;
+  pointer-events: none;
+  animation: confettiFall linear forwards;
+}
+
+/* ===== Celebration Hearts Rise ===== */
+@keyframes riseHeart {
+  0% {
+    transform: translateY(0) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(-100vh) scale(0.3) rotate(45deg);
+    opacity: 0;
+  }
+}
+
+.rise-heart {
+  animation: riseHeart linear forwards;
+  pointer-events: none;
+}
+
+/* ===== Firework ===== */
+@keyframes firework {
+  0% {
+    transform: scale(0);
+    opacity: 1;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.firework-particle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: firework 1.5s ease-out forwards;
+}
+
+/* ===== Fade In Up ===== */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===== Letter Style ===== */
+.letter-text {
+  font-family: 'Playfair Display', serif;
+  line-height: 2;
+  letter-spacing: 0.02em;
+}
+
+/* ===== Glass Card ===== */
+.glass-card {
+  background: rgba(139, 0, 0, 0.12);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(212, 175, 55, 0.15);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-card:hover {
+  background: rgba(139, 0, 0, 0.2);
+  border-color: rgba(212, 175, 55, 0.35);
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px rgba(139, 0, 0, 0.15), 0 0 30px rgba(212, 175, 55, 0.1);
+}
+
+/* ===== Timeline ===== */
+.timeline-line {
+  background: linear-gradient(180deg, transparent, #d4af37, #ff69b4, #d4af37, transparent);
+}
+
+.timeline-dot {
+  background: linear-gradient(135deg, #d4af37, #ff69b4);
+  box-shadow: 0 0 15px rgba(212, 175, 55, 0.5), 0 0 30px rgba(255, 105, 180, 0.3);
+}
+
+/* ===== Hero Gradient Overlay ===== */
+.hero-overlay {
+  background: linear-gradient(
+    180deg,
+    rgba(26, 10, 10, 0.3) 0%,
+    rgba(45, 10, 26, 0.5) 40%,
+    rgba(26, 10, 10, 0.7) 70%,
+    rgba(26, 10, 10, 0.95) 100%
+  );
+}
+
+/* ===== Proposal Glow ===== */
+@keyframes proposalGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 20px rgba(212, 175, 55, 0.4));
+  }
+  50% {
+    filter: drop-shadow(0 0 50px rgba(212, 175, 55, 0.8)) drop-shadow(0 0 80px rgba(255, 105, 180, 0.5));
+  }
+}
+
+.proposal-glow {
+  animation: proposalGlow 2s ease-in-out infinite;
+}
+
+/* ===== Celebration background ===== */
+@keyframes celebrationBg {
+  0% {
+    background-color: rgba(139, 0, 0, 0);
+  }
+  100% {
+    background-color: rgba(139, 0, 0, 0.15);
+  }
+}
+
+.celebration-bg {
+  animation: celebrationBg 1s ease-out forwards;
+}
+
+/* ===== Sparkle dots around ring ===== */
+@keyframes sparkleOrbit {
+  0% {
+    transform: rotate(0deg) translateX(120px) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(360deg) translateX(120px) rotate(-360deg);
+    opacity: 0;
+  }
+}
+
+.sparkle-orbit {
+  animation: sparkleOrbit 3s linear infinite;
+}
+
+/* ===== Runaway button styles ===== */
+.no-button {
+  transition: all 0.15s ease-out;
+}
+
+/* ===== NEW ANIMATIONS ===== */
+
+/* ===== Typewriter Cursor Blink ===== */
+@keyframes typewriterBlink {
+  0%, 50% {
+    opacity: 1;
+  }
+  51%, 100% {
+    opacity: 0;
+  }
+}
+
+.typewriter-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  background: #8b0000;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  animation: typewriterBlink 0.8s step-end infinite;
+}
+
+/* ===== Love Meter Pulse at 100% ===== */
+@keyframes loveMeterPulse {
+  0%, 100% {
+    box-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 25px rgba(212, 175, 55, 0.8), 0 0 50px rgba(255, 105, 180, 0.4);
+  }
+}
+
+.love-meter-pulse {
+  animation: loveMeterPulse 1s ease-in-out infinite;
+}
+
+/* ===== Rose Petal Sway and Fade ===== */
+@keyframes petalSway {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  25% {
+    transform: translate(10px, -15px) rotate(15deg) scale(0.9);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translate(-5px, -25px) rotate(-10deg) scale(0.7);
+    opacity: 0.5;
+  }
+  75% {
+    transform: translate(8px, -35px) rotate(20deg) scale(0.4);
+    opacity: 0.2;
+  }
+  100% {
+    transform: translate(0px, -45px) rotate(0deg) scale(0);
+    opacity: 0;
+  }
+}
+
+.rose-petal {
+  position: fixed;
+  pointer-events: none;
+  z-index: 40;
+  animation: petalSway 1.8s ease-out forwards;
+}
+
+/* ===== Envelope 3D Open ===== */
+@keyframes envelopeOpenFlap {
+  0% {
+    transform: rotateX(0deg);
+  }
+  100% {
+    transform: rotateX(180deg);
+  }
+}
+
+.envelope-flap-open {
+  animation: envelopeOpenFlap 0.8s ease-in-out forwards;
+  transform-origin: top center;
+  transform-style: preserve-3d;
+}
+
+@keyframes letterSlideUp {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  60% {
+    transform: translateY(-30px) scale(1.02);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-40px) scale(1);
+    opacity: 1;
+  }
+}
+
+.letter-slide-up {
+  animation: letterSlideUp 1s ease-out forwards;
+}
+
+@keyframes envelopeFadeOut {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+.envelope-fade-out {
+  animation: envelopeFadeOut 0.5s ease-out forwards;
+}
+
+/* ===== Scratch Sparkle ===== */
+@keyframes scratchSparkle {
+  0% {
+    transform: scale(0) rotate(0deg);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.2) rotate(180deg);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(0) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.scratch-sparkle {
+  position: absolute;
+  pointer-events: none;
+  animation: scratchSparkle 0.6s ease-out forwards;
+}
+
+/* ===== No Button Poof / Disappear ===== */
+@keyframes poofDisappear {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  30% {
+    opacity: 0.8;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+.no-button-poof {
+  animation: poofDisappear 0.6s ease-out forwards;
+}
+
+/* ===== Quiz Card Transitions ===== */
+@keyframes quizCardIn {
+  0% {
+    opacity: 0;
+    transform: translateX(60px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes quizCardOut {
+  0% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-60px) scale(0.95);
+  }
+}
+
+.quiz-card-in {
+  animation: quizCardIn 0.4s ease-out forwards;
+}
+
+.quiz-card-out {
+  animation: quizCardOut 0.3s ease-in forwards;
+}
+
+/* ===== Counter Count-Up ===== */
+@keyframes countGlow {
+  0%, 100% {
+    text-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
+  }
+  50% {
+    text-shadow: 0 0 25px rgba(212, 175, 55, 0.7), 0 0 50px rgba(255, 105, 180, 0.3);
+  }
+}
+
+.count-glow {
+  animation: countGlow 2s ease-in-out infinite;
+}
+
+/* ===== Heartbeat Ring ===== */
+@keyframes heartbeatRing {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.8;
+    border-color: rgba(255, 105, 180, 0.8);
+  }
+  100% {
+    transform: scale(2.5);
+    opacity: 0;
+    border-color: rgba(255, 105, 180, 0);
+  }
+}
+
+.heartbeat-ring {
+  animation: heartbeatRing 1.5s ease-out infinite;
+}
+
+/* ===== Future Item Reveal ===== */
+@keyframes futureReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.future-reveal {
+  animation: futureReveal 0.6s ease-out forwards;
+}
+
+/* ===== Yes Badge Pulse ===== */
+@keyframes yesBadgePulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.4);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 40px rgba(212, 175, 55, 0.8), 0 0 80px rgba(255, 105, 180, 0.4);
+  }
+}
+
+.yes-badge-pulse {
+  animation: yesBadgePulse 2s ease-in-out infinite;
+}
+
+/* ===== FEATURE 1: Heart Burst Explosion ===== */
+@keyframes heartBurst {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--burst-tx, 0px), var(--burst-ty, 0px)) rotate(var(--burst-rotation, 45deg)) scale(0);
+    opacity: 0;
+  }
+}
+
+.heart-burst-particle {
+  position: fixed;
+  pointer-events: none;
+  z-index: 61;
+  animation: heartBurst 0.8s ease-out forwards;
+  will-change: transform, opacity;
+}
+
+.heart-burst {
+  position: fixed;
+  pointer-events: none;
+  z-index: 42;
+}
+
+@keyframes heartBurst1 {
+  0% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: translate(var(--tx, 50px), calc(var(--ty, -50px) - 30px)) scale(0.2) rotate(var(--rot, 45deg)); }
+}
+@keyframes heartBurst2 {
+  0% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: translate(var(--tx, 50px), var(--ty, -50px)) scale(0.1) rotate(var(--rot, 45deg)); }
+}
+@keyframes heartBurst3 {
+  0% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: translate(var(--tx, 50px), calc(var(--ty, -50px) + 20px)) scale(0.15) rotate(var(--rot, 45deg)); }
+}
+
+/* ===== Gift Glow ===== */
+.gift-glow {
+  animation: giftGlow 1s ease-out forwards;
+}
+
+/* ===== FEATURE 2: Memory Card 3D Flip ===== */
+.memory-card {
+  perspective: 1000px;
+  cursor: pointer;
+}
+
+.memory-card-inner {
+  position: relative;
+  width: 100%;
+  padding-bottom: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.memory-card-flipped {
+  transform: rotateY(180deg);
+}
+
+.memory-card-inner.flipped {
+  transform: rotateY(180deg);
+}
+
+.memory-card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+
+.memory-card-back {
+  background: linear-gradient(135deg, rgba(139, 0, 0, 0.3), rgba(212, 175, 55, 0.1));
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  /* Subtle heart pattern */
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(255, 105, 180, 0.08) 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, rgba(255, 105, 180, 0.08) 0%, transparent 50%);
+  transition: all 0.3s ease;
+}
+
+.memory-card-back:hover {
+  border-color: rgba(212, 175, 55, 0.4);
+  box-shadow: 0 0 15px rgba(212, 175, 55, 0.1);
+}
+
+.memory-card-front {
+  background: linear-gradient(135deg, rgba(139, 0, 0, 0.15), rgba(255, 105, 180, 0.08));
+  border: 1px solid rgba(212, 175, 55, 0.2);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transform: rotateY(180deg);
+}
+
+.memory-card-matched {
+  border-color: rgba(212, 175, 55, 0.5);
+  box-shadow: 0 0 20px rgba(212, 175, 55, 0.3), 0 0 40px rgba(212, 175, 55, 0.1);
+}
+
+/* ===== FEATURE 3: Magic 8-Ball ===== */
+.magic-8ball {
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #4a4a4a, #1a1a1a 50%, #0a0a0a 100%);
+  box-shadow:
+    0 10px 40px rgba(0, 0, 0, 0.6),
+    0 0 60px rgba(0, 0, 0, 0.3),
+    inset 0 -8px 20px rgba(0, 0, 0, 0.5),
+    inset 0 8px 20px rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  animation: magic8ballFloat 3s ease-in-out infinite;
+}
+
+@keyframes magic8ballFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.magic-8ball-shaking {
+  animation: magic8ballShake 0.15s ease-in-out infinite, magic8ballFloat 3s ease-in-out infinite;
+}
+
+@keyframes magic8ballShake {
+  0% { transform: translateY(-8px) rotate(0deg); }
+  25% { transform: translateY(-8px) rotate(5deg); }
+  50% { transform: translateY(-8px) rotate(-5deg); }
+  75% { transform: translateY(-8px) rotate(3deg); }
+  100% { transform: translateY(-8px) rotate(-3deg); }
+}
+
+.magic-8ball-triangle {
+  width: 0;
+  height: 0;
+  border-left: 45px solid transparent;
+  border-right: 45px solid transparent;
+  border-bottom: 80px solid rgba(20, 20, 40, 0.95);
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  filter: drop-shadow(0 0 10px rgba(100, 100, 200, 0.2));
+}
+
+.magic-8ball-window {
+  position: absolute;
+  bottom: 5px;
+  width: 80px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+}
+
+@keyframes magic8ballSparkle {
+  0%, 100% {
+    opacity: 0.2;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  50% {
+    opacity: 0.8;
+    transform: translate(-50%, -50%) scale(1.3);
+  }
+}
+
+.magic-8ball-sparkle {
+  animation: magic8ballSparkle 2s ease-in-out infinite;
+}
+
+/* ===== FEATURE 4: Gift Box ===== */
+.gift-box-wrapper {
+  position: relative;
+  animation: giftBoxBob 3s ease-in-out infinite;
+}
+
+@keyframes giftBoxBob {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.gift-box-body {
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4), inset 0 -5px 15px rgba(0, 0, 0, 0.2);
+  transition: all 0.3s ease;
+}
+
+.gift-box-lid {
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.gift-tag {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 6px;
+  padding: 2px 8px;
+  display: flex;
+  align-items: center;
+  z-index: 5;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+@keyframes giftLidLift {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(-40px) rotate(-10deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-80px) rotate(-20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes giftGlow {
+  0% {
+    box-shadow: 0 0 0 rgba(212, 175, 55, 0);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(212, 175, 55, 0.4), 0 0 80px rgba(255, 105, 180, 0.2);
+  }
+  100% {
+    box-shadow: 0 0 0 rgba(212, 175, 55, 0);
+  }
+}
+
+/* ===== FEATURE 5: Coupon ===== */
+.coupon-card {
+  transition: all 0.4s ease;
+}
+
+.coupon-claimed {
+  animation: couponClaim 0.5s ease-out;
+}
+
+@keyframes couponClaim {
+  0% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(3px);
+  }
+  40% {
+    transform: translateX(-2px);
+  }
+  60% {
+    transform: translateX(1px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+/* ===== FEATURE 6: Star Twinkle ===== */
+@keyframes starTwinkle {
+  0%, 100% {
+    opacity: 0.3;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  50% {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(1.2);
+  }
+}
+
+.star-dim {
+  transition: all 0.5s ease;
+}
+
+.star-dim:hover {
+  background: rgba(255, 255, 255, 0.6) !important;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.3);
+}
+
+.star-activated {
+  animation: starActivate 0.6s ease-out forwards;
+}
+
+@keyframes starActivate {
+  0% {
+    background: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 0 3px rgba(255, 255, 255, 0.2);
+  }
+  30% {
+    background: #fff;
+    box-shadow: 0 0 30px #fff, 0 0 60px #d4af37;
+  }
+  100% {
+    background: #d4af37;
+    box-shadow: 0 0 15px #d4af37, 0 0 30px rgba(212, 175, 55, 0.5), 0 0 60px rgba(212, 175, 55, 0.2);
+  }
+}
+
+/* ===== Constellation Line Draw ===== */
+@keyframes drawLine {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ===== Star Burst Bright ===== */
+@keyframes starBurst {
+  0% { transform: scale(1); box-shadow: 0 0 5px #d4af37; }
+  30% { transform: scale(2.5); box-shadow: 0 0 20px #d4af37, 0 0 40px rgba(212,175,55,0.5); }
+  100% { transform: scale(1.5); box-shadow: 0 0 10px #d4af37, 0 0 20px rgba(212,175,55,0.3); }
+}
+
+/* ===== Star Glow Pulse ===== */
+@keyframes starGlow {
+  0%, 100% { box-shadow: 0 0 8px rgba(212,175,55,0.4); }
+  50% { box-shadow: 0 0 20px rgba(212,175,55,0.8), 0 0 40px rgba(255,105,180,0.3); }
+}
+
+/* ===== Coupon Confetti ===== */
+@keyframes couponConfetti {
+  0% { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
+  100% { opacity: 0; transform: translateY(-60px) rotate(360deg) scale(0.3); }
+}
+.coupon-confetti {
+  position: absolute;
+  pointer-events: none;
+  animation: couponConfetti 0.8s ease-out forwards;
+}
+
+/* ===== Constellation Line Draw ===== */
+@keyframes constellationDraw {
+  from { stroke-dashoffset: 200; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* ===== Coupon Pulse ===== */
+@keyframes couponPulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+
+/* ===== 8-Ball Float ===== */
+@keyframes float8ball {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+/* ===== 8-Ball Shake ===== */
+@keyframes shake8ball {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  10% { transform: rotate(15deg) translateY(-5px); }
+  20% { transform: rotate(-15deg) translateY(-3px); }
+  30% { transform: rotate(12deg) translateY(-8px); }
+  40% { transform: rotate(-12deg) translateY(-5px); }
+  50% { transform: rotate(8deg) translateY(-10px); }
+  60% { transform: rotate(-8deg) translateY(-6px); }
+  70% { transform: rotate(5deg) translateY(-8px); }
+  80% { transform: rotate(-5deg) translateY(-4px); }
+  90% { transform: rotate(2deg) translateY(-2px); }
+}
+
+/* ===== Gift Box Bob ===== */
+@keyframes giftBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+/* ===== Gift Lid Rise ===== */
+@keyframes lidRise {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-60px); }
+}
+
+/* ===== Gift Glow ===== */
+@keyframes giftGlowFade {
+  0% { opacity: 0; box-shadow: 0 0 0 rgba(212,175,55,0); }
+  100% { opacity: 1; box-shadow: 0 0 40px rgba(212,175,55,0.4); }
+}
+
+/* ===== Promise Card Rise ===== */
+@keyframes promiseRise {
+  0% { opacity: 0; transform: translateY(30px) scale(0.9); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ===== Gift Box Shake ===== */
+@keyframes giftShake {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-3deg); }
+  75% { transform: rotate(3deg); }
+}
+
+/* ===== Prefers Reduced Motion ===== */
+@media (prefers-reduced-motion: reduce) {
+  .heart-burst-particle,
+  .magic-8ball,
+  .gift-box-wrapper,
+  .floating-heart,
+  .scroll-arrow,
+  .heartbeat,
+  .sparkle-ring,
+  .sparkle-orbit,
+  .rose-petal,
+  .memory-card-inner,
+  .star-dim,
+  .magic-8ball-sparkle {
+    animation: none !important;
+    transition: none !important;
+  }
+}

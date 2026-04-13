@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Temperature Converter 🌡️</title>
+    
+    <!-- 1️⃣ Online Libraries: Icons (FontAwesome) & Animations (Animate.css) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    
+    <!-- Chart.js for Advanced Feature -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* 2️⃣ CSS Styling & Theming */
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #e74c3c;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --border-color: #dddddd;
+            --shadow: 0 10px 30px rgba(0,0,0,0.1);
+            --transition-speed: 0.3s;
+        }
+
+        /* Dark Mode Variables */
+        [data-theme="dark"] {
+            --primary-color: #5dade2;
+            --secondary-color: #ec7063;
+            --bg-color: #1a1a2e;
+            --card-bg: #16213e;
+            --text-color: #e0e0e0;
+            --border-color: #0f3460;
+            --shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color var(--transition-speed), color var(--transition-speed);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Header & Theme Toggle */
+        header {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: 2px solid var(--border-color);
+            color: var(--text-color);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .theme-toggle:hover {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        /* Main Container */
+        main {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        @media (max-width: 768px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+            transition: background-color var(--transition-speed);
+        }
+
+        /* Converter Section */
+        .converter-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-color);
+            opacity: 0.8;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="number"], select {
+            padding: 12px 15px;
+            border-radius: 8px;
+            border: 2px solid var(--border-color);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus, select:focus {
+            border-color: var(--primary-color);
+        }
+
+        input[type="number"] {
+            flex: 2;
+        }
+
+        select {
+            flex: 1;
+            cursor: pointer;
+        }
+
+        /* Swap Button */
+        .swap-btn {
+            align-self: center;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: transform 0.3s, background-color 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .swap-btn:hover {
+            transform: rotate(180deg);
+            background-color: var(--secondary-color);
+        }
+
+        /* Result Display */
+        .result-container {
+            text-align: center;
+            padding: 20px;
+            border-radius: 12px;
+            background-color: rgba(52, 152, 219, 0.1);
+            margin-top: 10px;
+            border: 2px dashed var(--primary-color);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s;
+        }
+
+        .result-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            transition: color 0.5s;
+        }
+
+        .result-unit {
+            font-size: 1.2rem;
+            opacity: 0.8;
+        }
+
+        /* Visual Thermometer */
+        .thermometer-visual {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        .thermo-svg {
+            width: 60px;
+            height: 150px;
+            fill: none;
+            stroke-width: 10;
+            stroke-linecap: round;
+        }
+
+        .thermo-bg {
+            stroke: var(--border-color);
+        }
+
+        .thermo-fill {
+            stroke: var(--secondary-color);
+            stroke-dasharray: 100;
+            stroke-dashoffset: 100; /* Starts empty */
+            transition: stroke-dashoffset 0.5s ease, stroke 0.5s ease;
+        }
+
+        /* Status Color Coding */
+        .is-cold {
+            background-color: rgba(52, 152, 219, 0.15) !important;
+            border-color: #3498db !important;
+            color: #2980b9 !important;
+        }
+        
+        .is-hot {
+            background-color: rgba(231, 76, 60, 0.15) !important;
+            border-color: #e74c3c !important;
+            color: #c0392b !important;
+        }
+
+        /* Error Message */
+        .error-msg {
+            color: #e74c3c;
+            font-size: 0.9rem;
+            margin-top: 5px;
+            height: 20px;
+            visibility: hidden;
+        }
+        .error-msg.visible {
+            visibility: visible;
+        }
+
+        /* History Section */
+        .history-section h3, .chart-section h3 {
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-list {
+            list-style: none;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.9rem;
+            animation: fadeIn 0.5s;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .clear-btn {
+            background: none;
+            border: none;
+            color: #e74c3c;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        
+        .clear-btn:hover {
+            text-decoration: underline;
+        }
+
+        /* Chart Section */
+        .chart-container {
+            position: relative;
+            height: 200px;
+            width: 100%;
+        }
+
+        /* Footer */
+        footer {
+            margin-top: auto;
+            padding-top: 30px;
+            text-align: center;
+            font-size: 0.8rem;
+            opacity: 0.6;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header class="animate__animated animate__fadeInDown">
+        <h1><i class="fa-solid fa-temperature-three-quarters"></i> TempConvert</h1>
+        <button class="theme-toggle" id="themeToggle">
+            <i class="fa-solid fa-moon"></i> <span>Dark</span>
+        </button>
+    </header>
+
+    <main>
+        <!-- Left Column: Converter -->
+        <section class="card converter-section animate__animated animate__fadeInLeft">
+            
+            <!-- Animated Thermometer Visual -->
+            <div class="thermometer-visual">
+                <svg class="thermo-svg" viewBox="0 0 100 200">
+                    <!-- Background Tube -->
+                    <path class="thermo-bg" d="M50 190 V30" />
+                    <!-- Circle at bottom -->
+                    <circle class="thermo-bg" cx="50" cy="190" r="15" fill="var(--border-color)" stroke="none" />
+                    <!-- Fill Tube -->
+                    <path id="thermoFill" class="thermo-fill" d="M50 190 V30" />
+                    <!-- Circle fill at bottom -->
+                    <circle id="thermoCircle" class="thermo-fill" cx="50" cy="190" r="15" fill="var(--secondary-color)" stroke="none" />
+                </svg>
+            </div>
+
+            <div class="input-group">
+                <label for="inputValue">Enter Temperature</label>
+                <input type="number" id="inputValue" placeholder="e.g. 25" value="0">
+                <div class="error-msg" id="errorMsg">Please enter a valid number.</div>
+            </div>
+
+            <div class="input-row">
+                <div class="input-group" style="flex:1">
+                    <label for="fromUnit">From</label>
+                    <select id="fromUnit">
+                        <option value="C">Celsius (°C)</option>
+                        <option value="F">Fahrenheit (°F)</option>
+                        <option value="K">Kelvin (K)</option>
+                    </select>
+                </div>
+                
+                <button class="swap-btn" id="swapBtn" title="Swap Units">
+                    <i class="fa-solid fa-arrow-right-arrow-left"></i>
+                </button>
+
+                <div class="input-group" style="flex:1">
+                    <label for="toUnit">To</label>
+                    <select id="toUnit">
+                        <option value="F">Fahrenheit (°F)</option>
+                        <option value="C">Celsius (°C)</option>
+                        <option value="K">Kelvin (K)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="result-container animate__animated" id="resultBox">
+                <div class="result-value" id="resultValue">32.00</div>
+                <div class="result-unit" id="resultUnit">°Fahrenheit</div>
+            </div>
+        </section>
+
+        <!-- Right Column: History & Chart -->
+        <div style="display:flex; flex-direction:column; gap:30px;">
+            
+            <!-- Chart Section -->
+            <section class="card chart-section animate__animated animate__fadeInRight">
+                <h3>Trend Analysis <i class="fa-solid fa-chart-line"></i></h3>
+                <div class="chart-container">
+                    <canvas id="tempChart"></canvas>
+                </div>
+            </section>
+
+            <!-- History Section -->
+            <section class="card history-section animate__animated animate__fadeInUp">
+                <h3>
+                    Recent History 
+                    <button class="clear-btn" id="clearHistory">Clear</button>
+                </h3>
+                <ul class="history-list" id="historyList">
+                    <li class="history-item" style="justify-content:center; opacity:0.5;">No history yet</li>
+                </ul>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <p>Built with ❤️ using HTML5, CSS3 & Vanilla JS</p>
+    </footer>
+
+    <!-- 3️⃣ JavaScript Logic -->
+    <script>
+        // --- DOM Elements ---
+        const inputValue = document.getElementById('inputValue');
+        const fromUnit = document.getElementById('fromUnit');
+        const toUnit = document.getElementById('toUnit');
+        const swapBtn = document.getElementById('swapBtn');
+        const resultValue = document.getElementById('resultValue');
+        const resultUnit = document.getElementById('resultUnit');
+        const resultBox = document.getElementById('resultBox');
+        const errorMsg = document.getElementById('errorMsg');
+        const historyList = document.getElementById('historyList');
+        const clearHistoryBtn = document.getElementById('clearHistory');
+        const themeToggle = document.getElementById('themeToggle');
+        const thermoFill = document.getElementById('thermoFill');
+        const thermoCircle = document.getElementById('thermoCircle');
+
+        // --- State ---
+        let conversionHistory = [];
+        let chartInstance = null;
+
+        // --- Core Conversion Logic ---
+        function convertTemperature() {
+            const val = parseFloat(inputValue.value);
+            const from = fromUnit.value;
+            const to = toUnit.value;
+
+            // Validation
+            if (isNaN(val)) {
+                errorMsg.classList.add('visible');
+                resultValue.textContent = '--';
+                updateThermometer(null);
+                resetChart();
+                return;
+            } else {
+                errorMsg.classList.remove('visible');
+            }
+
+            let result;
+
+            // Logic: Convert everything to Celsius first, then to target
+            let celsiusVal;
+
+            // 1. Convert to Celsius
+            if (from === 'C') {
+                celsiusVal = val;
+            } else if (from === 'F') {
+                celsiusVal = (val - 32) * 5/9;
+            } else if (from === 'K') {
+                celsiusVal = val - 273.15;
+            }
+
+            // 2. Convert Celsius to Target
+            if (to === 'C') {
+                result = celsiusVal;
+            } else if (to === 'F') {
+                result = (celsiusVal * 9/5) + 32;
+            } else if (to === 'K') {
+                result = celsiusVal + 273.15;
+            }
+
+            // Formatting Result
+            const formattedResult = result.toFixed(2);
+            
+            // UI Update with Animation
+            animateResultChange(formattedResult);
+            
+            // Update UI Text and Colors
+            updateColorAndText(celsiusVal, to);
+
+            // Update Visual Thermometer (Passing Celsius value for consistency)
+            updateThermometer(celsiusVal);
+
+            // Add to history (debounced slightly in real app, but direct here for simplicity)
+            addToHistory(val, from, formattedResult, to);
+        }
+
+        // --- UI Updates ---
+
+        function updateColorAndText(celsiusVal, toUnitChar) {
+            // Color Coding Logic (based on Celsius equivalent)
+            resultBox.classList.remove('is-cold', 'is-hot');
+            
+            let unitName = '';
+            if(toUnitChar === 'C') unitName = 'Celsius';
+            if(toUnitChar === 'F') unitName = 'Fahrenheit';
+            if(toUnitChar === 'K') unitName = 'Kelvin';
+
+            resultUnit.textContent = unitName;
+
+            if (celsiusVal < 10) {
+                resultBox.classList.add('is-cold');
+            } else if (celsiusVal > 30) {
+                resultBox.classList.add('is-hot');
+            }
+        }
+
+        function animateResultChange(newValue) {
+            // Add Animate.css animation class
+            resultValue.classList.remove('animate__animated', 'animate__pulse');
+            void resultValue.offsetWidth; // Trigger reflow
+            resultValue.textContent = newValue;
+            resultValue.classList.add('animate__animated', 'animate__pulse');
+        }
+
+        function updateThermometer(celsiusVal) {
+            if (celsiusVal === null) {
+                thermoFill.style.strokeDashoffset = 100;
+                return;
+            }
+
+            // Map -20C to 50C range to 0-100% stroke offset
+            // Offset 100 = empty, 0 = full
+            let min = -20;
+            let max = 50;
+            let percentage = (celsiusVal - min) / (max - min);
+            
+            // Clamp between 0 and 1
+            percentage = Math.max(0, Math.min(1, percentage));
+
+            const offset = 100 - (percentage * 100);
+            thermoFill.style.strokeDashoffset = offset;
+
+            // Change color of thermometer fill based on temp
+            if(celsiusVal < 10) {
+                thermoFill.style.stroke = '#3498db'; // Blue
+                thermoCircle.style.fill = '#3498db';
+            } else if (celsiusVal > 30) {
+                thermoFill.style.stroke = '#e74c3c'; // Red
+                thermoCircle.style.fill = '#e74c3c';
+            } else {
+                thermoFill.style.stroke = '#f1c40f'; // Yellow/Moderate
+                thermoCircle.style.fill = '#f1c40f';
+            }
+        }
+
+        // --- History Logic ---
+        function addToHistory(fromVal, fromU, toVal, toU) {
+            // Avoid adding duplicate consecutive entries immediately
+            if (conversionHistory.length > 0) {
+                const last = conversionHistory[0];
+                if (last.fromVal == fromVal && last.fromU === fromU && last.toU === toU) return;
+            }
+
+            const newItem = { fromVal, fromU, toVal, toU, timestamp: new Date() };
+            conversionHistory.unshift(newItem); // Add to beginning
+
+            // Keep only last 5
+            if (conversionHistory.length > 5) {
+                conversionHistory.pop();
+            }
+
+            renderHistory();
+            updateChart();
+        }
+
+        function renderHistory() {
+            historyList.innerHTML = '';
+            
+            if (conversionHistory.length === 0) {
+                historyList.innerHTML = '<li class="history-item" style="justify-content:center; opacity:0.5;">No history yet</li>';
+                return;
+            }
+
+            conversionHistory.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'history-item animate__animated animate__fadeIn';
+                li.innerHTML = `
+                    <span>${item.fromVal}°${item.fromU} <i class="fa-solid fa-arrow-right"></i></span>
+                    <span style="font-weight:bold;">${item.toVal}°${item.toU}</span>
+                `;
+                historyList.appendChild(li);
+            });
+        }
+
+        clearHistoryBtn.addEventListener('click', () => {
+            conversionHistory = [];
+            renderHistory();
+            resetChart();
+        });
+
+        // --- Chart.js Logic ---
+        function initChart() {
+            const ctx = document.getElementById('tempChart').getContext('2d');
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Converted Values',
+                        data: [],
+                        borderColor: '#3498db',
+                        backgroundColor: 'rgba(52, 152, 219, 0.2)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: false }
+                    }
+                }
+            });
+        }
+
+        function updateChart() {
+            if (!chartInstance) return;
+
+            // Reverse history for chart (oldest to newest)
+            const chartData = [...conversionHistory].reverse();
+            
+            chartInstance.data.labels = chartData.map((_, i) => `Conv ${i+1}`);
+            chartInstance.data.datasets[0].data = chartData.map(d => parseFloat(d.toVal));
+            chartInstance.update();
+        }
+
+        function resetChart() {
+            if (!chartInstance) return;
+            chartInstance.data.labels = [];
+            chartInstance.data.datasets[0].data = [];
+            chartInstance.update();
+        }
+
+        // --- Event Listeners ---
+        inputValue.addEventListener('input', convertTemperature);
+        fromUnit.addEventListener('change', convertTemperature);
+        toUnit.addEventListener('change', convertTemperature);
+
+        swapBtn.addEventListener('click', () => {
+            // Swap values
+            const tempUnit = fromUnit.value;
+            fromUnit.value = toUnit.value;
+            toUnit.value = tempUnit;
+            
+            // Animate swap
+            swapBtn.style.transform = "rotate(180deg)";
+            setTimeout(() => { swapBtn.style.transform = "rotate(0deg)"; }, 300);
+            
+            convertTemperature();
+        });
+
+        // Theme Toggle Logic
+        themeToggle.addEventListener('click', () => {
+            const body = document.body;
+            const icon = themeToggle.querySelector('i');
+            const text = themeToggle.querySelector('span');
+            
+            if (body.getAttribute('data-theme') === 'dark') {
+                body.setAttribute('data-theme', 'light');
+                icon.className = 'fa-solid fa-moon';
+                text.textContent = 'Dark';
+            } else {
+                body.setAttribute('data-theme', 'dark');
+                icon.className = 'fa-solid fa-sun';
+                text.textContent = 'Light';
+            }
+        });
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initChart();
+            convertTemperature(); // Run once with default values
+        });
+
+    </script>
+</body>
+</html>

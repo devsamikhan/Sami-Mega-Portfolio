@@ -1,0 +1,2161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SamiPlayer - File Upload System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #08080c;
+      --bg-secondary: #0e0e14;
+      --bg-tertiary: #141420;
+      --fg: #e8e8f0;
+      --fg-dim: #a0a0b0;
+      --muted: #5a5a6e;
+      --accent: #00e5bf;
+      --accent-hover: #00ffda;
+      --accent-dim: rgba(0, 229, 191, 0.12);
+      --accent-glow: rgba(0, 229, 191, 0.3);
+      --card: rgba(18, 18, 26, 0.9);
+      --card-hover: rgba(24, 24, 36, 0.95);
+      --border: rgba(255, 255, 255, 0.06);
+      --border-hover: rgba(255, 255, 255, 0.12);
+      --error: #ff5c6c;
+      --error-dim: rgba(255, 92, 108, 0.15);
+      --warning: #ffb347;
+      --success: #4ade80;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --radius-xs: 6px;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 16px 64px rgba(0, 0, 0, 0.5);
+      --transition-fast: 150ms ease;
+      --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-slow: 400ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    html {
+      font-size: 16px;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Background Pattern */
+    .bg-pattern {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: 
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 229, 191, 0.08), transparent),
+        radial-gradient(ellipse 60% 40% at 100% 100%, rgba(0, 150, 136, 0.06), transparent),
+        linear-gradient(180deg, var(--bg) 0%, var(--bg-secondary) 100%);
+    }
+
+    .bg-pattern::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.02'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      opacity: 0.5;
+    }
+
+    /* Typography */
+    h1, h2, h3, h4, h5, h6 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 700; }
+    h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
+    h3 { font-size: 1.25rem; font-weight: 500; }
+
+    /* Layout */
+    .app-container {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(8, 8, 12, 0.8);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+    }
+
+    .header-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent) 0%, rgba(0, 229, 191, 0.4) 100%);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px var(--accent-glow);
+    }
+
+    .logo-icon svg {
+      width: 22px;
+      height: 22px;
+      color: var(--bg);
+    }
+
+    .logo-text {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+    }
+
+    .logo-text span {
+      color: var(--accent);
+    }
+
+    .header-stats {
+      display: flex;
+      gap: 1.5rem;
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--fg);
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .main-content {
+      flex: 1;
+      padding: 2rem;
+      max-width: 1400px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 0.25rem;
+      background: var(--bg-secondary);
+      padding: 0.25rem;
+      border-radius: var(--radius-sm);
+      margin-bottom: 2rem;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      padding: 0.75rem 1.5rem;
+      background: transparent;
+      border: none;
+      color: var(--fg-dim);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border-radius: var(--radius-xs);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .tab-btn:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-dim);
+      color: var(--accent);
+    }
+
+    .tab-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .tab-content {
+      display: none;
+      animation: fadeIn var(--transition-base);
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Upload Zone */
+    .upload-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      margin-bottom: 3rem;
+    }
+
+    @media (max-width: 900px) {
+      .upload-section {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .upload-zone {
+      position: relative;
+      background: var(--card);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 3rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all var(--transition-base);
+      overflow: hidden;
+    }
+
+    .upload-zone::before {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, var(--accent), transparent, var(--accent));
+      opacity: 0;
+      z-index: -1;
+      transition: opacity var(--transition-base);
+    }
+
+    .upload-zone:hover {
+      border-color: var(--accent);
+      background: var(--card-hover);
+    }
+
+    .upload-zone:hover::before {
+      opacity: 0.3;
+      animation: borderRotate 4s linear infinite;
+    }
+
+    @keyframes borderRotate {
+      to { transform: rotate(360deg); }
+    }
+
+    .upload-zone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+      transform: scale(1.02);
+    }
+
+    .upload-zone.drag-over .upload-icon {
+      transform: scale(1.1) translateY(-5px);
+    }
+
+    .upload-icon {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 1.5rem;
+      background: var(--accent-dim);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition-base);
+    }
+
+    .upload-icon svg {
+      width: 36px;
+      height: 36px;
+      color: var(--accent);
+      transition: transform var(--transition-base);
+    }
+
+    .upload-zone:hover .upload-icon svg {
+      transform: translateY(-4px);
+    }
+
+    .upload-title {
+      margin-bottom: 0.5rem;
+      color: var(--fg);
+    }
+
+    .upload-subtitle {
+      color: var(--muted);
+      font-size: 0.875rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .upload-formats {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .format-tag {
+      padding: 0.25rem 0.75rem;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: var(--radius-xs);
+      font-size: 0.75rem;
+      font-family: 'Space Grotesk', monospace;
+      color: var(--fg-dim);
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    /* Upload Progress */
+    .upload-progress-container {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      border: 1px solid var(--border);
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .progress-title {
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .progress-count {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .progress-list {
+      max-height: 300px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .progress-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem;
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: var(--radius-sm);
+      margin-bottom: 0.5rem;
+      transition: background var(--transition-fast);
+    }
+
+    .progress-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .progress-icon {
+      width: 44px;
+      height: 44px;
+      background: var(--bg-tertiary);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .progress-icon svg {
+      width: 20px;
+      height: 20px;
+      color: var(--accent);
+    }
+
+    .progress-icon.error svg {
+      color: var(--error);
+    }
+
+    .progress-icon.success svg {
+      color: var(--success);
+    }
+
+    .progress-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .progress-name {
+      font-size: 0.875rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 0.25rem;
+    }
+
+    .progress-bar-bg {
+      height: 4px;
+      background: var(--bg-tertiary);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-hover));
+      border-radius: 2px;
+      width: 0%;
+      transition: width var(--transition-fast);
+    }
+
+    .progress-bar.error {
+      background: var(--error);
+    }
+
+    .progress-bar.success {
+      background: var(--success);
+    }
+
+    .progress-status {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+    }
+
+    .progress-status.error {
+      color: var(--error);
+    }
+
+    .progress-status.success {
+      color: var(--success);
+    }
+
+    .progress-percent {
+      font-family: 'Space Grotesk', monospace;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--fg-dim);
+      min-width: 40px;
+      text-align: right;
+    }
+
+    .empty-progress {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--muted);
+    }
+
+    .empty-progress svg {
+      width: 48px;
+      height: 48px;
+      margin-bottom: 1rem;
+      opacity: 0.3;
+    }
+
+    /* Library Section */
+    .library-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      max-width: 400px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 0.75rem 1rem 0.75rem 2.75rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 0.875rem;
+      transition: all var(--transition-fast);
+    }
+
+    .search-box input::placeholder {
+      color: var(--muted);
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 18px;
+      color: var(--muted);
+    }
+
+    .view-controls {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .view-btn {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xs);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .view-btn:hover {
+      color: var(--fg);
+      border-color: var(--border-hover);
+    }
+
+    .view-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .view-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* Grid View */
+    .library-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .library-item {
+      background: var(--card);
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      transition: all var(--transition-base);
+      cursor: pointer;
+      opacity: 0;
+      animation: itemReveal var(--transition-slow) forwards;
+    }
+
+    .library-item:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    @keyframes itemReveal {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .item-cover {
+      aspect-ratio: 1;
+      background: var(--bg-tertiary);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .item-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .item-cover .default-cover {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--bg-tertiary) 0%, var(--bg-secondary) 100%);
+    }
+
+    .item-cover .default-cover svg {
+      width: 48px;
+      height: 48px;
+      color: var(--muted);
+      opacity: 0.5;
+    }
+
+    .item-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      opacity: 0;
+      transition: opacity var(--transition-fast);
+    }
+
+    .library-item:hover .item-overlay {
+      opacity: 1;
+    }
+
+    .overlay-btn {
+      width: 44px;
+      height: 44px;
+      background: var(--accent);
+      border: none;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transform: scale(0.8);
+      transition: all var(--transition-fast);
+    }
+
+    .overlay-btn:hover {
+      transform: scale(1);
+      background: var(--accent-hover);
+    }
+
+    .overlay-btn svg {
+      width: 20px;
+      height: 20px;
+      color: var(--bg);
+    }
+
+    .item-info {
+      padding: 1rem;
+    }
+
+    .item-title {
+      font-weight: 500;
+      font-size: 0.875rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 0.25rem;
+    }
+
+    .item-artist {
+      color: var(--muted);
+      font-size: 0.75rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .item-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .item-duration {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-family: 'Space Grotesk', monospace;
+    }
+
+    .item-format {
+      padding: 0.125rem 0.5rem;
+      background: var(--accent-dim);
+      border-radius: var(--radius-xs);
+      font-size: 0.625rem;
+      font-family: 'Space Grotesk', monospace;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    /* List View */
+    .library-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .list-item {
+      display: grid;
+      grid-template-columns: 48px 1fr auto auto auto;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      opacity: 0;
+      animation: itemReveal var(--transition-slow) forwards;
+    }
+
+    .list-item:hover {
+      background: var(--card-hover);
+      border-color: var(--accent);
+    }
+
+    .list-cover {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-xs);
+      overflow: hidden;
+      background: var(--bg-tertiary);
+    }
+
+    .list-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .list-info {
+      min-width: 0;
+    }
+
+    .list-title {
+      font-weight: 500;
+      font-size: 0.875rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .list-artist {
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+
+    .list-duration,
+    .list-format,
+    .list-size {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-family: 'Space Grotesk', monospace;
+    }
+
+    /* Empty State */
+    .empty-library {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--muted);
+    }
+
+    .empty-library svg {
+      width: 80px;
+      height: 80px;
+      margin-bottom: 1.5rem;
+      opacity: 0.3;
+    }
+
+    .empty-library h3 {
+      margin-bottom: 0.5rem;
+      color: var(--fg-dim);
+    }
+
+    /* Notifications */
+    .notification-container {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+
+    .notification {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 1rem 1.25rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-md);
+      pointer-events: auto;
+      animation: notifSlideIn var(--transition-base);
+      max-width: 360px;
+    }
+
+    .notification.error {
+      border-color: var(--error);
+      background: var(--error-dim);
+    }
+
+    .notification.success {
+      border-color: var(--success);
+    }
+
+    @keyframes notifSlideIn {
+      from {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .notification-exit {
+      animation: notifSlideOut var(--transition-base) forwards;
+    }
+
+    @keyframes notifSlideOut {
+      to {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+    }
+
+    .notif-icon {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .notif-icon.success {
+      color: var(--success);
+    }
+
+    .notif-icon.error {
+      color: var(--error);
+    }
+
+    .notif-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .notif-title {
+      font-weight: 500;
+      font-size: 0.875rem;
+    }
+
+    .notif-message {
+      font-size: 0.75rem;
+      color: var(--fg-dim);
+    }
+
+    .notif-close {
+      background: none;
+      border: none;
+      padding: 0.25rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color var(--transition-fast);
+    }
+
+    .notif-close:hover {
+      color: var(--fg);
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(8px);
+      z-index: 500;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+      animation: fadeIn var(--transition-base);
+    }
+
+    .modal {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: modalReveal var(--transition-base);
+    }
+
+    @keyframes modalReveal {
+      from {
+        opacity: 0;
+        transform: scale(0.95) translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      font-size: 1.125rem;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      border-radius: var(--radius-xs);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .modal-close:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--fg);
+    }
+
+    .modal-body {
+      padding: 1.5rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 0.875rem;
+      transition: all var(--transition-fast);
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 0.75rem;
+      justify-content: flex-end;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      margin-top: 1rem;
+    }
+
+    .btn {
+      padding: 0.75rem 1.5rem;
+      font-family: inherit;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border: none;
+      color: var(--bg);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--fg);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--border-hover);
+    }
+
+    .btn-danger {
+      background: var(--error-dim);
+      border: 1px solid var(--error);
+      color: var(--error);
+    }
+
+    .btn-danger:hover {
+      background: var(--error);
+      color: var(--bg);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--border-hover);
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Focus Visible */
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .header {
+        padding: 1rem;
+      }
+
+      .header-stats {
+        display: none;
+      }
+
+      .main-content {
+        padding: 1rem;
+      }
+
+      .upload-zone {
+        padding: 2rem 1rem;
+      }
+
+      .library-grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 1rem;
+      }
+
+      .list-item {
+        grid-template-columns: 40px 1fr auto;
+      }
+
+      .list-size {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-pattern"></div>
+
+  <div class="app-container">
+    <header class="header">
+      <div class="header-inner">
+        <div class="logo">
+          <div class="logo-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+          </div>
+          <span class="logo-text">Sami<span>Player</span></span>
+        </div>
+        <div class="header-stats">
+          <div class="stat-item">
+            <div class="stat-value" id="totalTracks">0</div>
+            <div class="stat-label">Tracks</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="totalSize">0 MB</div>
+            <div class="stat-label">Library Size</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" role="tab" data-tab="upload" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          Upload
+        </button>
+        <button class="tab-btn" role="tab" data-tab="library" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+          Library
+        </button>
+        <button class="tab-btn" role="tab" data-tab="playlists" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+          </svg>
+          Playlists
+        </button>
+      </div>
+
+      <!-- Upload Tab -->
+      <div class="tab-content active" id="tab-upload">
+        <section class="upload-section">
+          <div class="upload-zone" id="uploadZone" tabindex="0" role="button" aria-label="Drop files here or click to browse">
+            <div class="upload-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <h3 class="upload-title">Drop your audio files here</h3>
+            <p class="upload-subtitle">or click to browse from your device</p>
+            <div class="upload-formats">
+              <span class="format-tag">MP3</span>
+              <span class="format-tag">WAV</span>
+              <span class="format-tag">FLAC</span>
+              <span class="format-tag">OGG</span>
+              <span class="format-tag">M4A</span>
+            </div>
+            <input type="file" class="file-input" id="fileInput" multiple accept=".mp3,.wav,.flac,.ogg,.m4a,audio/*">
+          </div>
+
+          <div class="upload-progress-container">
+            <div class="progress-header">
+              <span class="progress-title">Upload Progress</span>
+              <span class="progress-count" id="progressCount">0 files</span>
+            </div>
+            <div class="progress-list" id="progressList">
+              <div class="empty-progress">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="9" y1="9" x2="15" y2="15"></line>
+                  <line x1="15" y1="9" x2="9" y2="15"></line>
+                </svg>
+                <p>No files uploading</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Library Tab -->
+      <div class="tab-content" id="tab-library">
+        <div class="library-header">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="searchInput" placeholder="Search your library..." aria-label="Search library">
+          </div>
+          <div class="view-controls">
+            <button class="view-btn active" id="gridViewBtn" aria-label="Grid view" title="Grid view">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+            </button>
+            <button class="view-btn" id="listViewBtn" aria-label="List view" title="List view">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"></line>
+                <line x1="8" y1="12" x2="21" y2="12"></line>
+                <line x1="8" y1="18" x2="21" y2="18"></line>
+                <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                <line x1="3" y1="18" x2="3.01" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="library-grid" id="libraryContainer"></div>
+      </div>
+
+      <!-- Playlists Tab -->
+      <div class="tab-content" id="tab-playlists">
+        <div class="library-header">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="playlistSearchInput" placeholder="Search playlists..." aria-label="Search playlists">
+          </div>
+          <button class="btn btn-primary" id="createPlaylistBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            New Playlist
+          </button>
+        </div>
+        <div class="library-grid" id="playlistsContainer"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Notification Container -->
+  <div class="notification-container" id="notificationContainer"></div>
+
+  <!-- Edit Modal -->
+  <div class="modal-overlay" id="editModal">
+    <div class="modal" role="dialog" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalTitle">Edit Track</h3>
+        <button class="modal-close" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="editForm">
+          <div class="form-group">
+            <label class="form-label" for="editTitle">Title</label>
+            <input type="text" class="form-input" id="editTitle" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="editArtist">Artist</label>
+            <input type="text" class="form-input" id="editArtist">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="editAlbum">Album</label>
+            <input type="text" class="form-input" id="editAlbum">
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-danger" id="deleteTrackBtn">Delete</button>
+            <button type="button" class="btn btn-secondary modal-close-btn">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Playlist Modal -->
+  <div class="modal-overlay" id="playlistModal">
+    <div class="modal" role="dialog" aria-labelledby="playlistModalTitle">
+      <div class="modal-header">
+        <h3 class="modal-title" id="playlistModalTitle">Create Playlist</h3>
+        <button class="modal-close" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="playlistForm">
+          <div class="form-group">
+            <label class="form-label" for="playlistName">Playlist Name</label>
+            <input type="text" class="form-input" id="playlistName" required placeholder="My Awesome Playlist">
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary modal-close-btn">Cancel</button>
+            <button type="submit" class="btn btn-primary">Create</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================
+    // Validation Module
+    // ============================================
+    const Validation = {
+      ALLOWED_AUDIO: ['.mp3', '.wav', '.flac', '.ogg', '.m4a'],
+      ALLOWED_COVERS: ['.jpg', '.jpeg', '.png', '.webp'],
+      MAX_FILE_SIZE: 100 * 1024 * 1024, // 100MB
+
+      getFileExtension(filename) {
+        return filename.slice(filename.lastIndexOf('.')).toLowerCase();
+      },
+
+      isAudioFile(filename) {
+        const ext = this.getFileExtension(filename);
+        return this.ALLOWED_AUDIO.includes(ext);
+      },
+
+      isCoverFile(filename) {
+        const ext = this.getFileExtension(filename);
+        return this.ALLOWED_COVERS.includes(ext);
+      },
+
+      validateFileSize(size) {
+        return size <= this.MAX_FILE_SIZE;
+      },
+
+      sanitizeFilename(filename) {
+        return filename
+          .replace(/[<>:"/\\|?*]/g, '_')
+          .replace(/\s+/g, ' ')
+          .trim();
+      },
+
+      formatFileSize(bytes) {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+      },
+
+      formatDuration(seconds) {
+        if (!seconds || isNaN(seconds)) return '0:00';
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${mins}:${secs.toString().padStart(2, '0')}`;
+      }
+    };
+
+    // ============================================
+    // StorageManager Module
+    // ============================================
+    const StorageManager = {
+      DB_NAME: 'SamiPlayerDB',
+      DB_VERSION: 1,
+      STORE_FILES: 'files',
+      STORE_METADATA: 'metadata',
+      db: null,
+
+      async init() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open(this.DB_NAME, this.DB_VERSION);
+
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            this.db = request.result;
+            resolve(this.db);
+          };
+
+          request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+
+            if (!db.objectStoreNames.contains(this.STORE_FILES)) {
+              db.createObjectStore(this.STORE_FILES, { keyPath: 'id' });
+            }
+
+            if (!db.objectStoreNames.contains(this.STORE_METADATA)) {
+              const store = db.createObjectStore(this.STORE_METADATA, { keyPath: 'id' });
+              store.createIndex('title', 'title', { unique: false });
+              store.createIndex('artist', 'artist', { unique: false });
+              store.createIndex('album', 'album', { unique: false });
+              store.createIndex('addedAt', 'addedAt', { unique: false });
+            }
+          };
+        });
+      },
+
+      async saveFile(id, blob) {
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction([this.STORE_FILES], 'readwrite');
+          const store = transaction.objectStore(this.STORE_FILES);
+          const request = store.put({ id, blob });
+
+          request.onsuccess = () => resolve();
+          request.onerror = () => reject(request.error);
+        });
+      },
+
+      async getFile(id) {
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction([this.STORE_FILES], 'readonly');
+          const store = transaction.objectStore(this.STORE_FILES);
+          const request = store.get(id);
+
+          request.onsuccess = () => resolve(request.result?.blob || null);
+          request.onerror = () => reject(request.error);
+        });
+      },
+
+      async saveMetadata(metadata) {
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction([this.STORE_METADATA], 'readwrite');
+          const store = transaction.objectStore(this.STORE_METADATA);
+          const request = store.put(metadata);
+
+          request.onsuccess = () => resolve();
+          request.onerror = () => reject(request.error);
+        });
+      },
+
+      async getAllMetadata() {
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction([this.STORE_METADATA], 'readonly');
+          const store = transaction.objectStore(this.STORE_METADATA);
+          const request = store.getAll();
+
+          request.onsuccess = () => resolve(request.result || []);
+          request.onerror = () => reject(request.error);
+        });
+      },
+
+      async deleteMetadata(id) {
+        return new Promise((resolve, reject) => {
+          const transaction = this.db.transaction([this.STORE_METADATA, this.STORE_FILES], 'readwrite');
+          const metaStore = transaction.objectStore(this.STORE_METADATA);
+          const fileStore = transaction.objectStore(this.STORE_FILES);
+
+          metaStore.delete(id);
+          fileStore.delete(id);
+
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => reject(transaction.error);
+        });
+      },
+
+      getPlaylists() {
+        try {
+          return JSON.parse(localStorage.getItem('samiplayer_playlists') || '[]');
+        } catch {
+          return [];
+        }
+      },
+
+      savePlaylists(playlists) {
+        localStorage.setItem('samiplayer_playlists', JSON.stringify(playlists));
+      }
+    };
+
+    // ============================================
+    // MetadataManager Module
+    // ============================================
+    const MetadataManager = {
+      generateID() {
+        return `track_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      },
+
+      generateHash(file) {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const buffer = reader.result;
+            const hash = Array.from(new Uint8Array(buffer.slice(0, 1024)))
+              .reduce((acc, byte) => acc + byte.toString(16).padStart(2, '0'), '');
+            resolve(hash + '_' + file.size);
+          };
+          reader.readAsArrayBuffer(file.slice(0, 1024));
+        });
+      },
+
+      async extractMetadata(file, hash) {
+        return new Promise((resolve) => {
+          const metadata = {
+            id: this.generateID(),
+            filename: Validation.sanitizeFilename(file.name),
+            originalName: file.name,
+            title: file.name.replace(/\.[^/.]+$/, ''),
+            artist: 'Unknown Artist',
+            album: 'Unknown Album',
+            duration: 0,
+            format: Validation.getFileExtension(file.name).slice(1).toUpperCase(),
+            size: file.size,
+            hash: hash,
+            addedAt: Date.now(),
+            coverUrl: null
+          };
+
+          const audio = new Audio();
+          const objectUrl = URL.createObjectURL(file);
+
+          audio.onloadedmetadata = () => {
+            metadata.duration = audio.duration;
+            URL.revokeObjectURL(objectUrl);
+            resolve(metadata);
+          };
+
+          audio.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
+            resolve(metadata);
+          };
+
+          audio.src = objectUrl;
+        });
+      },
+
+      async checkDuplicate(hash) {
+        const library = await StorageManager.getAllMetadata();
+        return library.some(track => track.hash === hash);
+      }
+    };
+
+    // ============================================
+    // UIController Module
+    // ============================================
+    const UIController = {
+      currentView: 'grid',
+      currentEditId: null,
+      library: [],
+      filteredLibrary: [],
+      searchDebounce: null,
+
+      init() {
+        this.bindEvents();
+        this.loadLibrary();
+        this.loadPlaylists();
+      },
+
+      bindEvents() {
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => this.switchTab(e.target.closest('.tab-btn').dataset.tab));
+        });
+
+        // Upload Zone
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+
+        uploadZone.addEventListener('click', () => fileInput.click());
+        uploadZone.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fileInput.click();
+          }
+        });
+
+        uploadZone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          uploadZone.classList.add('drag-over');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+          uploadZone.classList.remove('drag-over');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          uploadZone.classList.remove('drag-over');
+          FileManager.handleFiles(e.dataTransfer.files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+          FileManager.handleFiles(e.target.files);
+          e.target.value = '';
+        });
+
+        // View Controls
+        document.getElementById('gridViewBtn').addEventListener('click', () => this.setView('grid'));
+        document.getElementById('listViewBtn').addEventListener('click', () => this.setView('list'));
+
+        // Search
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+          clearTimeout(this.searchDebounce);
+          this.searchDebounce = setTimeout(() => this.searchLibrary(e.target.value), 200);
+        });
+
+        // Modals
+        document.querySelectorAll('.modal-close, .modal-close-btn').forEach(btn => {
+          btn.addEventListener('click', () => this.closeModal());
+        });
+
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+          overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) this.closeModal();
+          });
+        });
+
+        // Edit Form
+        document.getElementById('editForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.saveEditedTrack();
+        });
+
+        document.getElementById('deleteTrackBtn').addEventListener('click', () => {
+          if (this.currentEditId) this.deleteTrack(this.currentEditId);
+        });
+
+        // Playlist
+        document.getElementById('createPlaylistBtn').addEventListener('click', () => {
+          this.openPlaylistModal();
+        });
+
+        document.getElementById('playlistForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.createPlaylist();
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') this.closeModal();
+        });
+      },
+
+      switchTab(tabId) {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tabId);
+          btn.setAttribute('aria-selected', btn.dataset.tab === tabId);
+        });
+
+        document.querySelectorAll('.tab-content').forEach(content => {
+          content.classList.toggle('active', content.id === `tab-${tabId}`);
+        });
+      },
+
+      setView(view) {
+        this.currentView = view;
+        document.getElementById('gridViewBtn').classList.toggle('active', view === 'grid');
+        document.getElementById('listViewBtn').classList.toggle('active', view === 'list');
+        this.renderLibrary();
+      },
+
+      async loadLibrary() {
+        try {
+          this.library = await StorageManager.getAllMetadata();
+          this.filteredLibrary = [...this.library];
+          this.renderLibrary();
+          this.updateStats();
+        } catch (error) {
+          console.error('Failed to load library:', error);
+          this.showNotification('Error', 'Failed to load library', 'error');
+        }
+      },
+
+      renderLibrary() {
+        const container = document.getElementById('libraryContainer');
+
+        if (this.filteredLibrary.length === 0) {
+          container.innerHTML = `
+            <div class="empty-library" style="grid-column: 1 / -1;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"></path>
+                <circle cx="6" cy="18" r="3"></circle>
+                <circle cx="18" cy="16" r="3"></circle>
+              </svg>
+              <h3>No tracks yet</h3>
+              <p>Upload some audio files to get started</p>
+            </div>
+          `;
+          return;
+        }
+
+        if (this.currentView === 'grid') {
+          container.className = 'library-grid';
+          container.innerHTML = this.filteredLibrary.map((track, index) => `
+            <article class="library-item" style="animation-delay: ${Math.min(index * 50, 500)}ms" data-id="${track.id}">
+              <div class="item-cover">
+                ${track.coverUrl 
+                  ? `<img src="${track.coverUrl}" alt="${track.title} cover">`
+                  : `<div class="default-cover">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18V5l12-2v13"></path>
+                        <circle cx="6" cy="18" r="3"></circle>
+                        <circle cx="18" cy="16" r="3"></circle>
+                      </svg>
+                    </div>`
+                }
+                <div class="item-overlay">
+                  <button class="overlay-btn play-btn" aria-label="Play ${track.title}">
+                    <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                      <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                  </button>
+                  <button class="overlay-btn edit-btn" aria-label="Edit ${track.title}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div class="item-info">
+                <h4 class="item-title">${track.title}</h4>
+                <p class="item-artist">${track.artist}</p>
+                <div class="item-meta">
+                  <span class="item-duration">${Validation.formatDuration(track.duration)}</span>
+                  <span class="item-format">${track.format}</span>
+                </div>
+              </div>
+            </article>
+          `).join('');
+        } else {
+          container.className = 'library-list';
+          container.innerHTML = this.filteredLibrary.map((track, index) => `
+            <article class="list-item" style="animation-delay: ${Math.min(index * 30, 300)}ms" data-id="${track.id}">
+              <div class="list-cover">
+                ${track.coverUrl 
+                  ? `<img src="${track.coverUrl}" alt="">`
+                  : `<div class="default-cover" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:20px;height:20px;opacity:0.3">
+                        <path d="M9 18V5l12-2v13"></path>
+                        <circle cx="6" cy="18" r="3"></circle>
+                        <circle cx="18" cy="16" r="3"></circle>
+                      </svg>
+                    </div>`
+                }
+              </div>
+              <div class="list-info">
+                <div class="list-title">${track.title}</div>
+                <div class="list-artist">${track.artist}</div>
+              </div>
+              <span class="list-duration">${Validation.formatDuration(track.duration)}</span>
+              <span class="list-format">${track.format}</span>
+              <span class="list-size">${Validation.formatFileSize(track.size)}</span>
+            </article>
+          `).join('');
+        }
+
+        // Bind click events
+        container.querySelectorAll('.library-item, .list-item').forEach(item => {
+          item.addEventListener('dblclick', () => this.playTrack(item.dataset.id));
+          item.querySelector('.play-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.playTrack(item.dataset.id);
+          });
+          item.querySelector('.edit-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.openEditModal(item.dataset.id);
+          });
+        });
+      },
+
+      searchLibrary(query) {
+        const q = query.toLowerCase().trim();
+        this.filteredLibrary = this.library.filter(track => 
+          track.title.toLowerCase().includes(q) ||
+          track.artist.toLowerCase().includes(q) ||
+          track.album.toLowerCase().includes(q)
+        );
+        this.renderLibrary();
+      },
+
+      updateStats() {
+        const totalTracks = this.library.length;
+        const totalSize = this.library.reduce((acc, track) => acc + track.size, 0);
+
+        document.getElementById('totalTracks').textContent = totalTracks;
+        document.getElementById('totalSize').textContent = Validation.formatFileSize(totalSize);
+      },
+
+      showProgressList(files) {
+        const container = document.getElementById('progressList');
+        const countEl = document.getElementById('progressCount');
+
+        countEl.textContent = `${files.length} file${files.length !== 1 ? 's' : ''}`;
+
+        container.innerHTML = files.map(file => `
+          <div class="progress-item" data-id="${file.id}">
+            <div class="progress-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"></path>
+                <circle cx="6" cy="18" r="3"></circle>
+                <circle cx="18" cy="16" r="3"></circle>
+              </svg>
+            </div>
+            <div class="progress-info">
+              <div class="progress-name">${file.name}</div>
+              <div class="progress-bar-bg">
+                <div class="progress-bar" style="width: 0%"></div>
+              </div>
+              <div class="progress-status">Processing...</div>
+            </div>
+            <div class="progress-percent">0%</div>
+          </div>
+        `).join('');
+      },
+
+      updateProgress(id, percent, status, isError = false, isSuccess = false) {
+        const item = document.querySelector(`.progress-item[data-id="${id}"]`);
+        if (!item) return;
+
+        const bar = item.querySelector('.progress-bar');
+        const statusEl = item.querySelector('.progress-status');
+        const percentEl = item.querySelector('.progress-percent');
+        const icon = item.querySelector('.progress-icon');
+
+        bar.style.width = `${percent}%`;
+        percentEl.textContent = `${percent}%`;
+        statusEl.textContent = status;
+
+        if (isError) {
+          bar.classList.add('error');
+          statusEl.classList.add('error');
+          icon.classList.add('error');
+        }
+
+        if (isSuccess) {
+          bar.classList.add('success');
+          statusEl.classList.add('success');
+          icon.classList.add('success');
+          bar.style.width = '100%';
+          percentEl.textContent = '100%';
+        }
+      },
+
+      showNotification(title, message, type = 'success') {
+        const container = document.getElementById('notificationContainer');
+        const id = `notif_${Date.now()}`;
+
+        const notif = document.createElement('div');
+        notif.className = `notification ${type}`;
+        notif.id = id;
+        notif.innerHTML = `
+          <svg class="notif-icon ${type}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            ${type === 'success' 
+              ? '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline>'
+              : '<circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line>'
+            }
+          </svg>
+          <div class="notif-content">
+            <div class="notif-title">${title}</div>
+            <div class="notif-message">${message}</div>
+          </div>
+          <button class="notif-close" aria-label="Close notification">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        `;
+
+        container.appendChild(notif);
+
+        notif.querySelector('.notif-close').addEventListener('click', () => {
+          notif.classList.add('notification-exit');
+          setTimeout(() => notif.remove(), 300);
+        });
+
+        setTimeout(() => {
+          if (notif.parentNode) {
+            notif.classList.add('notification-exit');
+            setTimeout(() => notif.remove(), 300);
+          }
+        }, 4000);
+      },
+
+      openEditModal(id) {
+        const track = this.library.find(t => t.id === id);
+        if (!track) return;
+
+        this.currentEditId = id;
+        document.getElementById('editTitle').value = track.title;
+        document.getElementById('editArtist').value = track.artist;
+        document.getElementById('editAlbum').value = track.album;
+        document.getElementById('editModal').classList.add('active');
+      },
+
+      closeModal() {
+        document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
+        this.currentEditId = null;
+      },
+
+      async saveEditedTrack() {
+        if (!this.currentEditId) return;
+
+        const track = this.library.find(t => t.id === this.currentEditId);
+        if (!track) return;
+
+        track.title = document.getElementById('editTitle').value || track.title;
+        track.artist = document.getElementById('editArtist').value || 'Unknown Artist';
+        track.album = document.getElementById('editAlbum').value || 'Unknown Album';
+
+        await StorageManager.saveMetadata(track);
+
+        this.filteredLibrary = [...this.library];
+        this.renderLibrary();
+        this.closeModal();
+        this.showNotification('Track Updated', `${track.title} has been updated`);
+      },
+
+      async deleteTrack(id) {
+        if (!confirm('Are you sure you want to delete this track?')) return;
+
+        await StorageManager.deleteMetadata(id);
+        this.library = this.library.filter(t => t.id !== id);
+        this.filteredLibrary = this.filteredLibrary.filter(t => t.id !== id);
+
+        this.renderLibrary();
+        this.updateStats();
+        this.closeModal();
+        this.showNotification('Track Deleted', 'The track has been removed from your library');
+      },
+
+      playTrack(id) {
+        const track = this.library.find(t => t.id === id);
+        if (!track) return;
+
+        this.showNotification('Now Playing', `${track.title} - ${track.artist}`);
+        // In a full implementation, this would trigger actual playback
+      },
+
+      // Playlist Methods
+      loadPlaylists() {
+        const playlists = StorageManager.getPlaylists();
+        this.renderPlaylists(playlists);
+      },
+
+      renderPlaylists(playlists) {
+        const container = document.getElementById('playlistsContainer');
+
+        if (playlists.length === 0) {
+          container.innerHTML = `
+            <div class="empty-library" style="grid-column: 1 / -1;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"></line>
+                <line x1="8" y1="12" x2="21" y2="12"></line>
+                <line x1="8" y1="18" x2="21" y2="18"></line>
+                <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                <line x1="3" y1="18" x2="3.01" y2="18"></line>
+              </svg>
+              <h3>No playlists yet</h3>
+              <p>Create your first playlist to organize your music</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = playlists.map((playlist, index) => `
+          <article class="library-item" style="animation-delay: ${Math.min(index * 50, 500)}ms" data-id="${playlist.id}">
+            <div class="item-cover">
+              <div class="default-cover">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="8" y1="6" x2="21" y2="6"></line>
+                  <line x1="8" y1="12" x2="21" y2="12"></line>
+                  <line x1="8" y1="18" x2="21" y2="18"></line>
+                  <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                  <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                  <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                </svg>
+              </div>
+            </div>
+            <div class="item-info">
+              <h4 class="item-title">${playlist.name}</h4>
+              <p class="item-artist">${playlist.tracks?.length || 0} tracks</p>
+            </div>
+          </article>
+        `).join('');
+      },
+
+      openPlaylistModal() {
+        document.getElementById('playlistName').value = '';
+        document.getElementById('playlistModal').classList.add('active');
+      },
+
+      createPlaylist() {
+        const name = document.getElementById('playlistName').value.trim();
+        if (!name) return;
+
+        const playlists = StorageManager.getPlaylists();
+        playlists.push({
+          id: `playlist_${Date.now()}`,
+          name,
+          tracks: [],
+          createdAt: Date.now()
+        });
+
+        StorageManager.savePlaylists(playlists);
+        this.renderPlaylists(playlists);
+        this.closeModal();
+        this.showNotification('Playlist Created', `"${name}" has been created`);
+      }
+    };
+
+    // ============================================
+    // FileManager Module
+    // ============================================
+    const FileManager = {
+      processingFiles: [],
+
+      async handleFiles(fileList) {
+        const files = Array.from(fileList).filter(file => Validation.isAudioFile(file.name));
+
+        if (files.length === 0) {
+          UIController.showNotification('Invalid Files', 'Please select valid audio files (MP3, WAV, FLAC, OGG, M4A)', 'error');
+          return;
+        }
+
+        this.processingFiles = files.map(file => ({
+          id: `proc_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
+          file,
+          name: file.name
+        }));
+
+        UIController.showProgressList(this.processingFiles);
+
+        for (const procFile of this.processingFiles) {
+          await this.processFile(procFile);
+        }
+
+        // Refresh library after all files processed
+        setTimeout(() => {
+          UIController.loadLibrary();
+        }, 500);
+      },
+
+      async processFile(procFile) {
+        const { id, file } = procFile;
+
+        try {
+          // Validate file size
+          if (!Validation.validateFileSize(file.size)) {
+            UIController.updateProgress(id, 100, 'File too large (max 100MB)', true, false);
+            return;
+          }
+
+          UIController.updateProgress(id, 10, 'Generating hash...');
+
+          // Generate hash for duplicate detection
+          const hash = await MetadataManager.generateHash(file);
+
+          UIController.updateProgress(id, 30, 'Checking duplicates...');
+
+          // Check for duplicates
+          const isDuplicate = await MetadataManager.checkDuplicate(hash);
+          if (isDuplicate) {
+            UIController.updateProgress(id, 100, 'Duplicate file detected', true, false);
+            UIController.showNotification('Duplicate', `${file.name} is already in your library`, 'error');
+            return;
+          }
+
+          UIController.updateProgress(id, 50, 'Extracting metadata...');
+
+          // Extract metadata
+          const metadata = await MetadataManager.extractMetadata(file, hash);
+
+          UIController.updateProgress(id, 70, 'Saving file...');
+
+          // Save file blob
+          await StorageManager.saveFile(metadata.id, file);
+
+          UIController.updateProgress(id, 90, 'Saving metadata...');
+
+          // Save metadata
+          await StorageManager.saveMetadata(metadata);
+
+          UIController.updateProgress(id, 100, 'Complete!', false, true);
+          UIController.showNotification('Upload Complete', `${metadata.title} added to library`);
+
+        } catch (error) {
+          console.error('Error processing file:', error);
+          UIController.updateProgress(id, 100, `Error: ${error.message}`, true, false);
+          UIController.showNotification('Upload Failed', `Failed to process ${file.name}`, 'error');
+        }
+      }
+    };
+
+    // ============================================
+    // Initialize Application
+    // ============================================
+    async function initApp() {
+      try {
+        await StorageManager.init();
+        UIController.init();
+        console.log('SamiPlayer initialized successfully');
+      } catch (error) {
+        console.error('Failed to initialize app:', error);
+      }
+    }
+
+    // Start the application
+    initApp();
+  </script>
+</body>
+</html>

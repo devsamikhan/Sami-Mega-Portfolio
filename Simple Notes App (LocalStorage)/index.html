@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NotesFlow Pro</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Marked.js for Markdown Preview -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --bg: #f4f7f9;
+            --sidebar-bg: #ffffff;
+            --editor-bg: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --primary: #4f46e5;
+            --border: #e2e8f0;
+            --accent: #f8fafc;
+            --danger: #ef4444;
+            --pin: #f59e0b;
+            --radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg: #0f172a;
+            --sidebar-bg: #1e293b;
+            --editor-bg: #0f172a;
+            --text: #f1f5f9;
+            --text-light: #94a3b8;
+            --border: #334155;
+            --accent: #1e293b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; }
+
+        body { background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; transition: 0.3s; }
+
+        .app-shell { display: grid; grid-template-columns: 350px 1fr; height: 100vh; }
+
+        /* SIDEBAR */
+        .sidebar { background: var(--sidebar-bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+        
+        .sidebar-header { padding: 20px; border-bottom: 1px solid var(--border); }
+        
+        .search-box { position: relative; margin-bottom: 15px; }
+        .search-box input { 
+            width: 100%; padding: 10px 15px 10px 40px; border-radius: var(--radius);
+            border: 1px solid var(--border); background: var(--bg); color: var(--text); outline: none;
+        }
+        .search-box i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-light); }
+
+        .btn-add {
+            width: 100%; padding: 12px; border-radius: var(--radius); border: none;
+            background: var(--primary); color: white; font-weight: 600; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;
+        }
+        .btn-add:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        .notes-list { flex: 1; overflow-y: auto; padding-bottom: 20px; }
+        
+        .group-label { padding: 15px 20px 5px; font-size: 11px; font-weight: 800; color: var(--text-light); text-transform: uppercase; letter-spacing: 1px; }
+
+        .note-item {
+            padding: 15px 20px; cursor: pointer; border-bottom: 1px solid var(--border);
+            position: relative; transition: 0.2s; animation: fadeIn 0.3s ease;
+        }
+        .note-item:hover { background: var(--accent); }
+        .note-item.active { background: var(--accent); border-left: 4px solid var(--primary); }
+        
+        .note-item-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+        .note-item-snippet { font-size: 13px; color: var(--text-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pin-icon { color: var(--pin); }
+
+        /* EDITOR */
+        .editor { background: var(--editor-bg); display: flex; flex-direction: column; transition: 0.3s; }
+        
+        .editor-header { 
+            padding: 15px 30px; border-bottom: 1px solid var(--border); 
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .editor-actions { display: flex; gap: 10px; align-items: center; }
+        
+        .action-btn {
+            background: none; border: 1px solid var(--border); padding: 8px;
+            border-radius: 8px; color: var(--text-light); cursor: pointer; transition: 0.2s;
+        }
+        .action-btn:hover { background: var(--accent); color: var(--text); }
+        .action-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .action-btn.delete:hover { color: var(--danger); border-color: var(--danger); }
+
+        .editor-content { flex: 1; padding: 40px; display: flex; flex-direction: column; overflow-y: auto; }
+        
+        .title-input {
+            font-size: 32px; font-weight: 800; border: none; outline: none;
+            background: transparent; color: var(--text); margin-bottom: 20px;
+        }
+        
+        .body-input, .markdown-preview {
+            flex: 1; font-size: 16px; line-height: 1.6; border: none; outline: none;
+            background: transparent; color: var(--text); resize: none;
+        }
+
+        .markdown-preview { display: none; padding: 0; }
+        .markdown-preview.active { display: block; }
+        .body-input.hidden { display: none; }
+
+        /* Markdown Styling */
+        .markdown-preview h1 { border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 10px; }
+        .markdown-preview ul { padding-left: 20px; }
+
+        /* EMPTY STATE */
+        .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text-light); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } }
+
+        /* MOBILE RESPONSIVENESS */
+        @media (max-width: 768px) {
+            .app-shell { grid-template-columns: 1fr; }
+            .sidebar.hidden { display: none; }
+            .editor.hidden { display: none; }
+        }
+    </style>
+</head>
+<body data-theme="light">
+
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="search-box">
+                    <i data-lucide="search"></i>
+                    <input type="text" id="search" placeholder="Search notes...">
+                </div>
+                <button class="btn-add" id="addBtn">
+                    <i data-lucide="plus"></i> New Note
+                </button>
+            </div>
+            <div class="notes-list" id="notesList"></div>
+        </aside>
+
+        <main class="editor hidden" id="editor">
+            <div class="editor-header">
+                <div class="editor-actions">
+                    <button class="action-btn" id="backBtn" title="Back to list"><i data-lucide="arrow-left"></i></button>
+                    <span id="saveStatus" style="font-size: 12px; color: var(--text-light)">Saved</span>
+                </div>
+                <div class="editor-actions">
+                    <button class="action-btn" id="pinBtn" title="Pin Note"><i data-lucide="pin"></i></button>
+                    <button class="action-btn" id="previewBtn" title="Markdown Preview"><i data-lucide="eye"></i></button>
+                    <button class="action-btn" id="themeBtn"><i data-lucide="moon"></i></button>
+                    <button class="action-btn delete" id="deleteBtn"><i data-lucide="trash-2"></i></button>
+                </div>
+            </div>
+            <div class="editor-content">
+                <input type="text" class="title-input" id="titleInput" placeholder="Untitled Note">
+                <textarea class="body-input" id="bodyInput" placeholder="Start writing (Markdown supported)..."></textarea>
+                <div class="markdown-preview" id="previewArea"></div>
+            </div>
+        </main>
+
+        <div class="empty-state" id="emptyState">
+            <i data-lucide="file-text" size="48"></i>
+            <p>Select a note or create a new one</p>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Storage Module
+         */
+        const Storage = {
+            get() { return JSON.parse(localStorage.getItem('pro_notes') || '[]'); },
+            save(notes) { localStorage.setItem('pro_notes', JSON.stringify(notes)); }
+        };
+
+        /**
+         * App Logic
+         */
+        class NotesApp {
+            constructor() {
+                this.notes = Storage.get();
+                this.activeNoteId = null;
+                this.saveTimeout = null;
+                this.isPreviewMode = false;
+
+                this.init();
+            }
+
+            init() {
+                this.renderList();
+                this.setupEventListeners();
+                this.loadTheme();
+                lucide.createIcons();
+            }
+
+            setupEventListeners() {
+                // Add
+                document.getElementById('addBtn').onclick = () => this.createNote();
+
+                // Search
+                document.getElementById('search').oninput = (e) => this.renderList(e.target.value);
+
+                // Inputs (Auto-save)
+                document.getElementById('titleInput').oninput = () => this.handleInput();
+                document.getElementById('bodyInput').oninput = () => this.handleInput();
+
+                // Actions
+                document.getElementById('deleteBtn').onclick = () => this.deleteNote();
+                document.getElementById('pinBtn').onclick = () => this.togglePin();
+                document.getElementById('previewBtn').onclick = () => this.togglePreview();
+                document.getElementById('themeBtn').onclick = () => this.toggleTheme();
+                document.getElementById('backBtn').onclick = () => this.closeMobileEditor();
+            }
+
+            renderList(filter = '') {
+                const list = document.getElementById('notesList');
+                list.innerHTML = '';
+
+                let filtered = this.notes.filter(n => 
+                    n.title.toLowerCase().includes(filter.toLowerCase()) || 
+                    n.body.toLowerCase().includes(filter.toLowerCase())
+                );
+
+                // Sort: Pinned first, then date
+                filtered.sort((a, b) => (b.pinned - a.pinned) || new Date(b.updatedAt) - new Date(a.updatedAt));
+
+                if (filtered.length === 0) {
+                    list.innerHTML = `<div class="group-label">No notes found</div>`;
+                    return;
+                }
+
+                // Simple grouping logic
+                const groups = { Today: [], Yesterday: [], Older: [] };
+                const today = new Date().toDateString();
+                const yesterday = new Date(Date.now() - 864e5).toDateString();
+
+                filtered.forEach(note => {
+                    const date = new Date(note.updatedAt).toDateString();
+                    if (date === today) groups.Today.push(note);
+                    else if (date === yesterday) groups.Yesterday.push(note);
+                    else groups.Older.push(note);
+                });
+
+                Object.entries(groups).forEach(([name, items]) => {
+                    if (items.length === 0) return;
+                    list.innerHTML += `<div class="group-label">${name}</div>`;
+                    items.forEach(note => {
+                        const active = note.id === this.activeNoteId ? 'active' : '';
+                        list.innerHTML += `
+                            <div class="note-item ${active}" onclick="app.selectNote('${note.id}')">
+                                <div class="note-item-title">
+                                    ${note.pinned ? '<i data-lucide="pin" class="pin-icon" size="14"></i>' : ''}
+                                    ${note.title || 'Untitled'}
+                                </div>
+                                <div class="note-item-snippet">${note.body || 'No content...'}</div>
+                            </div>
+                        `;
+                    });
+                });
+                lucide.createIcons();
+            }
+
+            selectNote(id) {
+                this.activeNoteId = id;
+                const note = this.notes.find(n => n.id === id);
+                
+                document.getElementById('emptyState').style.display = 'none';
+                document.getElementById('editor').classList.remove('hidden', 'mobile-hidden');
+                document.getElementById('sidebar').classList.add('mobile-hidden');
+
+                document.getElementById('titleInput').value = note.title;
+                document.getElementById('bodyInput').value = note.body;
+                
+                this.updatePinUI(note.pinned);
+                this.isPreviewMode = false;
+                this.togglePreview(true); // reset to edit mode
+                this.renderList();
+            }
+
+            createNote() {
+                const newNote = {
+                    id: Date.now().toString(),
+                    title: '',
+                    body: '',
+                    pinned: false,
+                    updatedAt: new Date().toISOString()
+                };
+                this.notes.unshift(newNote);
+                Storage.save(this.notes);
+                this.selectNote(newNote.id);
+            }
+
+            handleInput() {
+                const status = document.getElementById('saveStatus');
+                status.innerText = "Typing...";
+                
+                clearTimeout(this.saveTimeout);
+                this.saveTimeout = setTimeout(() => {
+                    this.saveNote();
+                }, 500); // 500ms Debounce
+            }
+
+            saveNote() {
+                const note = this.notes.find(n => n.id === this.activeNoteId);
+                if (!note) return;
+
+                note.title = document.getElementById('titleInput').value;
+                note.body = document.getElementById('bodyInput').value;
+                note.updatedAt = new Date().toISOString();
+
+                Storage.save(this.notes);
+                document.getElementById('saveStatus').innerText = "Saved";
+                this.renderList();
+            }
+
+            deleteNote() {
+                if (!confirm('Permanently delete this note?')) return;
+                this.notes = this.notes.filter(n => n.id !== this.activeNoteId);
+                Storage.save(this.notes);
+                this.activeNoteId = null;
+                document.getElementById('editor').classList.add('hidden');
+                document.getElementById('emptyState').style.display = 'flex';
+                this.renderList();
+            }
+
+            togglePin() {
+                const note = this.notes.find(n => n.id === this.activeNoteId);
+                note.pinned = !note.pinned;
+                this.updatePinUI(note.pinned);
+                this.saveNote();
+            }
+
+            updatePinUI(isPinned) {
+                const btn = document.getElementById('pinBtn');
+                btn.classList.toggle('active', isPinned);
+                btn.innerHTML = isPinned ? `<i data-lucide="pin-off"></i>` : `<i data-lucide="pin"></i>`;
+                lucide.createIcons();
+            }
+
+            togglePreview(forceEdit = false) {
+                const btn = document.getElementById('previewBtn');
+                const area = document.getElementById('previewArea');
+                const input = document.getElementById('bodyInput');
+
+                if (forceEdit) this.isPreviewMode = false;
+                else this.isPreviewMode = !this.isPreviewMode;
+
+                if (this.isPreviewMode) {
+                    area.innerHTML = marked.parse(input.value || '_No content to preview_');
+                    area.classList.add('active');
+                    input.classList.add('hidden');
+                    btn.classList.add('active');
+                } else {
+                    area.classList.remove('active');
+                    input.classList.remove('hidden');
+                    btn.classList.remove('active');
+                }
+            }
+
+            toggleTheme() {
+                const body = document.body;
+                const theme = body.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+                body.setAttribute('data-theme', theme);
+                localStorage.setItem('notes_theme', theme);
+                document.getElementById('themeBtn').innerHTML = theme === 'light' ? `<i data-lucide="moon"></i>` : `<i data-lucide="sun"></i>`;
+                lucide.createIcons();
+            }
+
+            loadTheme() {
+                const theme = localStorage.getItem('notes_theme') || 'light';
+                document.body.setAttribute('data-theme', theme);
+                document.getElementById('themeBtn').innerHTML = theme === 'light' ? `<i data-lucide="moon"></i>` : `<i data-lucide="sun"></i>`;
+            }
+
+            closeMobileEditor() {
+                document.getElementById('editor').classList.add('hidden', 'mobile-hidden');
+                document.getElementById('sidebar').classList.remove('mobile-hidden');
+                this.activeNoteId = null;
+                this.renderList();
+            }
+        }
+
+        const app = new NotesApp();
+    </script>
+</body>
+</html>
